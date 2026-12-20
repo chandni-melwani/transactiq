@@ -1,0 +1,23 @@
+# Environments and secrets
+.venv/
+.env
+
+# Python caches
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Notebooks
+.ipynb_checkpoints/
+
+# Data (large, never committed)
+data/raw/
+data/processed/
+*.csv
+*.db
+
+# OS and editor
+.DS_Store
+Thumbs.db
+.vscode/
