@@ -7,7 +7,7 @@ name = "transactiq"
 version = "0.1.0"
 description = "Explainable fraud detection and analyst prioritization"
 requires-python = ">=3.12"
-dependencies = ["pandas>=3.1,<4"]
+dependencies = ["pandas>=3.1,<4", "scikit-learn>=1.9,<2"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
