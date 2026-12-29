@@ -124,6 +124,8 @@ the notebooks as the PaySim case study.
   Docker Compose, pytest, ruff, pre-commit, GitHub Actions. Many are not installed yet.
 - Activate: `.venv\Scripts\Activate.ps1`
 - Install: `python -m pip install -r requirements-dev.txt`, then `pre-commit install`
+- After changing `requirements.txt` or `requirements-dev.txt`, rebuild `requirements-dev.lock`
+  with the command at the top of `requirements-dev.txt`. CI installs from the lock file.
 - Notebooks and data download: `python -m pip install -r requirements-notebooks.txt`
 - Test: `python -m pytest`
 - Lint and format: `ruff check .` and `ruff format .`

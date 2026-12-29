@@ -22,12 +22,12 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: |
-            requirements*.txt
-            pyproject.toml
+          cache-dependency-path: requirements-dev.lock
 
-      - name: Install
-        run: python -m pip install -r requirements-dev.txt
+      # Exact versions, checked against known hashes, with no setup scripts run.
+      - name: Install locked packages
+        run: |
+          python -m pip install --require-hashes --only-binary :all: -r requirements-dev.lock
 
       - name: Lint
         run: ruff check --output-format=github .

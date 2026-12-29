@@ -33,3 +33,5 @@ entry instead of rewriting the old one.
 | CI has read-only permission, and actions are pinned to commit IDs | Limits the harm from a compromised action | IDs must be updated by hand |
 | Three requirements files: run, dev and notebooks | CI and the future app skip Jupyter | More files, and the ruff version is written in two places |
 | Pin direct dependencies only | Simple, and enough at this size | Indirect packages can still change. A lock file is the stricter standard |
+| Lock every CI package with hashes, and run no setup scripts (replaces the row above for CI) | SonarCloud flagged the first version. This stops silent changes and tampered downloads | The lock file must be rebuilt with `uv` when a package changes |
+| Keep SonarCloud, which was already connected | Found an unsafe install step that ruff and gitleaks do not look for | Its warnings need judgement, and it is set up outside this repo |

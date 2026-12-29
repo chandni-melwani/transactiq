@@ -31,5 +31,7 @@ Known weak points, stated plainly. Update this file in every phase.
   and the owner must turn it on in the repository settings.
 - Scanners look for known patterns. They can miss a plain password.
 - Notebook code is not linted or run in CI.
-- Indirect dependencies are not locked, so a future install may differ.
+- Only CI installs from the lock file. Local and notebook installs fix the main packages, but
+  the packages those depend on may differ.
+- Nothing checks that `requirements-dev.lock` was rebuilt after `requirements-dev.txt` changed.
 - CI runs on Linux only. Windows is checked by hand.
