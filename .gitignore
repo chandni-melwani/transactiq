@@ -1,6 +1,12 @@
 # Environments and secrets
 .venv/
 .env
+.env.*
+!.env.example
+secrets.toml
+kaggle.json
+*.pem
+*.key
 
 # Python caches
 __pycache__/
@@ -16,9 +22,21 @@ __pycache__/
 data/raw/
 data/processed/
 *.csv
+*.parquet
 *.db
+*.sqlite
+*.sqlite3
+
+# Trained models (rebuilt by a script, never committed)
+/models/
+*.joblib
+*.pkl
+*.pickle
+*.onnx
+*.ubj
 
 # OS and editor
 .DS_Store
 Thumbs.db
 .vscode/
+.github/modernize/

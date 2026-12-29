@@ -11,3 +11,11 @@ dependencies = ["pandas>=3.1,<4", "scikit-learn>=1.9,<2"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py312"
+extend-exclude = ["notebooks"]  # keep saved notebook outputs untouched
+
+[tool.ruff.lint]
+# E, F: errors and unused code. I: import order. B: likely bugs. UP: modern syntax.
+select = ["E", "F", "I", "B", "UP"]

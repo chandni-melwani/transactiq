@@ -1,0 +1,6 @@
+# Extra tools for the PaySim notebooks and data download
+-r requirements.txt
+jupyterlab==4.7.0
+kaggle==2.2.5
+matplotlib==3.11.2
+seaborn==0.13.2

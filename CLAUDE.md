@@ -123,11 +123,15 @@ the notebooks as the PaySim case study.
 - Stack: pandas, scikit-learn, XGBoost, SHAP, PostgreSQL, SQLAlchemy, FastAPI, Streamlit,
   Docker Compose, pytest, ruff, pre-commit, GitHub Actions. Many are not installed yet.
 - Activate: `.venv\Scripts\Activate.ps1`
-- Install: `python -m pip install -r requirements.txt`
+- Install: `python -m pip install -r requirements-dev.txt`, then `pre-commit install`
+- Notebooks and data download: `python -m pip install -r requirements-notebooks.txt`
 - Test: `python -m pytest`
+- Lint and format: `ruff check .` and `ruff format .`
 
 ## Current status
 
 - Built: PaySim features, time split, ranking metrics, six tests and three notebooks.
-- Planning is finished and the build order is approved.
-- Next: Phase 0. Explain it first and wait for the owner's OK before changing anything.
+- Phase 0 (safe repo) is built on `chore/phase-0-safe-repo`. It is done once its pull
+  request is merged with CI green.
+- Next: Phase 1 (simulator), in a new session. Explain it first and wait for the owner's OK
+  before changing anything.

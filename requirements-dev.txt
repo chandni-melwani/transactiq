@@ -1,0 +1,5 @@
+# Everything for working on the code: tests and checks
+-r requirements.txt
+pre-commit==4.7.0
+pytest==9.0.3
+ruff==0.17.8  # keep in step with .pre-commit-config.yaml
