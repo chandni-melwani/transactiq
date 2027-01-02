@@ -14,8 +14,8 @@ Known weak points, stated plainly. Update this file in every phase.
 
 ## Simulator
 
-- We wrote both the scams and the coming detector, so good results can be circular. Phase 4
-  hides one scam type and tests on public data.
+- We wrote both the scams and the coming detector, so good results can be circular. Hiding
+  one scam type helps to check this. The test on public data is still to do.
 - Fraud rate (about 0.3%), scam counts and lookalike counts are our assumptions. The rate is
   probably higher than in real life, so that there are enough scams to learn from.
 - Only average amounts and the share going to merchants were compared with published UPI
@@ -57,11 +57,28 @@ Known weak points, stated plainly. Update this file in every phase.
   looked at all days, including the test days, before features were chosen. Notebook 03 also
   charts fraud counts for all days. No model has scored the test days. The line in notebook
   03, "The test set has not been used", is true only in that narrower sense.
-- Only one baseline model (logistic regression) exists, measured on the validation days.
+- For PaySim, only one baseline model (logistic regression) exists, measured on the validation
+  days.
+
+## Model
+
+- It learned from our own simulator, so its score says the method works on this data. It does
+  not say how it would do on real payments.
+- The validation days have been looked at, and the simulator and clues were built by people who
+  knew the scams. The final test on days 76-90 is still to come.
+- With about 200 scam payments in the validation days, results for one scam type can move by
+  several points by luck.
+- A scam type missing from training is caught much less often. For mule accounts the model is
+  then barely better than the rules.
+- The risk shown (0-100) is a ranking, not a chance of fraud. 50 means "riskier than about 97.5%
+  of training payments".
+- Reasons use SHAP values. They show what moved the score, not what caused the fraud.
+- Nothing retrains the model or warns when payments change over time.
+- Tree models cannot be told "I don't know". An unfamiliar payment still gets a confident score.
 
 ## Not built yet
 
-- There is no model, live feed or insights page.
+- There is no live feed or insights page.
 
 ## Repo safety
 

@@ -47,8 +47,12 @@ def _rows(engine: Engine, sql: str, **values) -> list[dict]:
 # --- saving ---------------------------------------------------------------
 
 
-def _insert_new(engine: Engine, table: str, frame: pd.DataFrame, key: str) -> int:
-    """Insert rows whose key is not there yet, so running twice is safe."""
+def _insert(
+    engine: Engine, table: str, frame: pd.DataFrame, key: str, replace: bool = False
+) -> int:
+    """Insert rows in one step. Rows already there are kept, unless `replace`."""
+    changes = ", ".join(f"{name} = excluded.{name}" for name in frame.columns)
+    on_conflict = f"DO UPDATE SET {changes}" if replace else "DO NOTHING"
     columns = ", ".join(frame.columns)
     buffer = io.StringIO()
     frame.to_csv(buffer, index=False, header=False)
@@ -65,7 +69,7 @@ def _insert_new(engine: Engine, table: str, frame: pd.DataFrame, key: str) -> in
                 copy.write(buffer.getvalue())
             cursor.execute(
                 f"INSERT INTO {table} ({columns}) SELECT {columns} FROM incoming "
-                f"ON CONFLICT ({key}) DO NOTHING"
+                f"ON CONFLICT ({key}) {on_conflict}"
             )
             added = cursor.rowcount
         connection.commit()
@@ -78,11 +82,11 @@ def _insert_new(engine: Engine, table: str, frame: pd.DataFrame, key: str) -> in
 
 
 def save_accounts(engine: Engine, accounts: pd.DataFrame) -> int:
-    return _insert_new(engine, "accounts", accounts[ACCOUNT_COLUMNS], "account_id")
+    return _insert(engine, "accounts", accounts[ACCOUNT_COLUMNS], "account_id")
 
 
 def save_payments(engine: Engine, payments: pd.DataFrame) -> int:
-    return _insert_new(engine, "payments", payments[PAYMENT_COLUMNS], "payment_id")
+    return _insert(engine, "payments", payments[PAYMENT_COLUMNS], "payment_id")
 
 
 def known_accounts(engine: Engine, ids: set[str]) -> set[str]:
@@ -151,7 +155,11 @@ def _reasons(scorer: Scorer, clues: pd.DataFrame) -> dict:
 
 
 def score_payments(
-    engine: Engine, scorer: Scorer, ids: list[str], everyone: bool = False
+    engine: Engine,
+    scorer: Scorer,
+    ids: list[str],
+    everyone: bool = False,
+    replace: bool = False,
 ) -> int:
     """Score these payments and save the results. Raises if scoring fails."""
     if not ids:
@@ -178,7 +186,7 @@ def score_payments(
             ],
         }
     )
-    return _insert_new(engine, "scores", frame, "payment_id")
+    return _insert(engine, "scores", frame, "payment_id", replace)
 
 
 def score_missing(engine: Engine, scorer: Scorer, batch: int = 200) -> dict[str, int]:
@@ -198,14 +206,14 @@ def score_missing(engine: Engine, scorer: Scorer, batch: int = 200) -> dict[str,
     return {"scored": scored, "failed": failed}
 
 
-def score_everything(engine: Engine, scorer: Scorer) -> int:
-    """Score the whole backlog in one go. Much faster than many small batches."""
-    return score_payments(engine, scorer, unscored_ids(engine), everyone=True)
-
-
-def delete_scores(engine: Engine) -> None:
-    with engine.begin() as connection:
-        connection.execute(text("DELETE FROM scores"))
+def score_everything(engine: Engine, scorer: Scorer, replace: bool = False) -> int:
+    """Score the whole backlog in one go, or with `replace` every payment again."""
+    if replace:
+        rows = _rows(engine, "SELECT payment_id FROM payments")
+        ids = [row["payment_id"] for row in rows]
+    else:
+        ids = unscored_ids(engine)
+    return score_payments(engine, scorer, ids, everyone=True, replace=replace)
 
 
 # --- reading --------------------------------------------------------------

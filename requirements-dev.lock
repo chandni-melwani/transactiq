@@ -540,6 +540,7 @@ numpy==2.6.0 \
     #   scipy
     #   streamlit
     #   transactiq
+    #   xgboost-cpu
 opentelemetry-api==1.46.2 \
     --hash=sha256:8d740299afccbd592fce4e3b37cb48f5f4719ed1ace5415b6e5db9654725ad16 \
     --hash=sha256:fabde235081afc2c5a5203d5df75e15297720295c423a6258ac729b60d6ac15e
@@ -1342,7 +1343,9 @@ scipy==1.18.1 \
     --hash=sha256:f29633129f9fa7e88a3f0fca835de2d030bfc9643f7799e1a0c46cee24d38fc7 \
     --hash=sha256:f55fa87b6c612ecd6b058f167c53231b1d14e412efe361d3d6e38b3631c73218 \
     --hash=sha256:fdaf5ea890a6183d0565f51a61799d67081bd5b1cf03c5f4b3fd3732108625c9
-    # via scikit-learn
+    # via
+    #   scikit-learn
+    #   xgboost-cpu
 sqlalchemy==2.1.10 \
     --hash=sha256:00be316a58033765b73b1a863275a973c14c21e0ea0800cca0c7e82f5ef4132c \
     --hash=sha256:00e8ad332db1bee2f77141aade7a216355359e78707cbfec50b57de0235a35ea \
@@ -1704,6 +1707,15 @@ websockets==17.4 \
     --hash=sha256:f5f06f59e19aa0770aaf651ce91c196fa620b35aed49a7e6c36e7335f3f83db7 \
     --hash=sha256:fcac44d917672ad6257ad64b80b5168306f168a78cab5c0612e4c699caed18cf
     # via streamlit
+xgboost-cpu==3.5.0 \
+    --hash=sha256:246144c8d20a0f2f0b134810dd49cd0baf4019f7243267885395920866eb4bae \
+    --hash=sha256:676dde21f17a4a57397a405a3c8329997e15cc70c31402051344baa23020eade \
+    --hash=sha256:73097003b8b546057d9f0f43f82e51b0d9b65b47c533ddc5027e33f2b40fa9aa \
+    --hash=sha256:efb1b75d53e888d2899499eaa795d63f4316c737b9f77f4e788c6983a84a9372 \
+    --hash=sha256:fcaa969283cfc268d3fb31f98cb3507591c112362757b73d7ee7c1b82046f32a
+    # via
+    #   -r requirements.txt
+    #   transactiq
 
 # The following packages were excluded from the output:
 # transactiq

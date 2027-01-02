@@ -14,7 +14,6 @@ from transactiq.scoring import get_scorer
 from transactiq.settings import get_settings
 from transactiq.store import (
     PAYMENT_COLUMNS,
-    delete_scores,
     save_accounts,
     save_payments,
     score_everything,
@@ -54,7 +53,9 @@ def main(argv: list[str] | None = None) -> None:
         default=75,
         help="later days are kept back for the live feed and the final test",
     )
-    parser.add_argument("--rescore", action="store_true", help="score again from zero")
+    parser.add_argument(
+        "--rescore", action="store_true", help="score every payment again"
+    )
     args = parser.parse_args(argv)
     if not (args.data / "payments.csv").exists():
         parser.error(f"No data in {args.data}. Run: python -m transactiq.simulator")
@@ -71,9 +72,9 @@ def main(argv: list[str] | None = None) -> None:
     engine = connect(get_settings().database_url())
     print(f"Added {save_accounts(engine, accounts):,} accounts")
     print(f"Added {save_payments(engine, good):,} payments")
-    if args.rescore:
-        delete_scores(engine)
-    print(f"Scored {score_everything(engine, get_scorer()):,} payments")
+    scorer = get_scorer()
+    scored = score_everything(engine, scorer, replace=args.rescore)
+    print(f"Scored {scored:,} payments with {scorer.name}")
 
 
 if __name__ == "__main__":

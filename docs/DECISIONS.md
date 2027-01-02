@@ -86,3 +86,21 @@ Changes made after the first passing run, both for realism and not to change the
 | Keep reasons only for each day's top 200 | Writing them for every payment was slow and would rarely be read | Others are worked out when opened |
 | Create tables in code, without Alembic migrations | One developer and data that can be rebuilt. Alembic is the standard for a live system | Changing a table means rebuilding it |
 | Keep days 76-90 out of the app for now | They are for the live feed and the final test | The app looks 15 days shorter |
+
+## Part 2: model
+
+| Decision | Why | Trade-off |
+|---|---|---|
+| XGBoost | The usual first choice for tables of numbers. It handles clues that only matter together | Harder to read than rules |
+| Compare with random order, one clue, the rules and logistic regression | A model is only worth having if it beats simpler choices | More to report |
+| Choose settings on days 46-60, inside training | The validation days then play no part in the choice | Settings come from less data |
+| Try only four settings | More tries on few scams mostly fits luck | A better setting may exist |
+| No extra weight for fraud | Only the order matters here, and weights distort the output | The raw output is not meant to be read |
+| Give the gain as a range, by resampling whole days | Payments on one day are related, so single payments would look too certain | 15 days is a small sample |
+| Hide each scam type in turn | Shows what happens with a scam nobody has seen | Four extra trainings |
+| Turn the output into 0-100 using training payments | Easy to read, and keeps the model's order | It is a ranking, not a probability |
+| XGBoost's built-in SHAP values, without the `shap` package | The same method, with nothing more to install | No ready-made charts |
+| `xgboost-cpu` | 2 MB instead of a far larger download, and training takes seconds | No graphics card support |
+| Keep the model out of Git, and rebuild it with one command | The same data gives the same model | A new copy must train first |
+| A model made with other clues is an error | Quietly using the rules would hide the problem | The app stops until it is trained again |
+| Rescoring replaces scores in place | Deleting first let a running API fill the gap with old scores. This happened, and now has a test | One slightly longer query |

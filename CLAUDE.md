@@ -146,6 +146,8 @@ owner's OK before it is downloaded.
 - Notebooks and data download: `python -m pip install -r requirements-notebooks.txt`
 - Make data: `python -m transactiq.simulator` (saved in `data/simulated/`, never committed)
 - Try single rules on it: `python -m transactiq.rule_check`
+- Train the model: `python -m transactiq.train` (saved in `models/`, never committed), then
+  `python -m transactiq.load_data --rescore`
 - Start the database: copy `.env.example` to `.env`, set a password, then
   `docker compose up -d --wait`. Load data: `python -m transactiq.load_data`
 - API: `uvicorn transactiq.api:app`. Dashboard:
@@ -159,5 +161,6 @@ owner's OK before it is downloaded.
 - Phase 0 (safe repo) is done.
 - Phase 1 (simulator and single-rule check) is done.
 - Part 1 (clues, rule score, database, API, dashboard) is built on `feat/part-1-working-app`.
-- Next: Part 2 (the model). `split.py` still uses PaySim's hourly steps and needs adapting to
-  real dates.
+- Part 2 (the model) is built on `feat/part-2-model`, on top of Part 1. The test on outside
+  public data waits for the owner's OK to download it.
+- Next: Part 3 (live feed and insights page).

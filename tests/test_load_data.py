@@ -1,5 +1,6 @@
 import pandas as pd
 import pytest
+from sqlalchemy import text
 
 from transactiq import store
 from transactiq.load_data import check_payments
@@ -59,10 +60,36 @@ def test_live_scores_match_bulk_scores(engine, small_sim):
 
     store.score_everything(engine, RuleScorer())
     bulk = {r["payment_id"]: r["score"] for r in store._rows(engine, sql, ids=ids)}
-    store.delete_scores(engine)
+    with engine.begin() as connection:
+        connection.execute(text("DELETE FROM scores"))
     for payment_id in ids:
         store.score_payments(engine, RuleScorer(), [payment_id])
     live = {r["payment_id"]: r["score"] for r in store._rows(engine, sql, ids=ids)}
 
     assert len(live) == 30
     assert live == pytest.approx(bulk)
+
+
+class NewScorer(RuleScorer):
+    name = "new"
+
+    def score(self, clues):
+        return super().score(clues) / 2
+
+
+def test_rescoring_replaces_every_score_and_leaves_no_gap(engine, small_sim):
+    """A gap would let a running API fill it with the old scorer's numbers."""
+    store.save_accounts(engine, small_sim.accounts)
+    store.save_payments(engine, small_sim.payments)
+    store.score_everything(engine, RuleScorer())
+
+    class Watching(NewScorer):
+        def score(self, clues):
+            assert store.status(engine)["not_scored"] == 0
+            return super().score(clues)
+
+    changed = store.score_everything(engine, Watching(), replace=True)
+
+    assert changed == len(small_sim.payments)
+    sql = "SELECT scorer, count(*) AS n FROM scores GROUP BY scorer"
+    assert store._rows(engine, sql) == [{"scorer": "new", "n": changed}]

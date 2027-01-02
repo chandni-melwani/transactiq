@@ -11,7 +11,7 @@ It advises and the analyst decides. It never blocks a payment.
 
 ## Status
 
-Work in progress. The app runs from end to end with a simple rule score. There is no model yet.
+Work in progress. The app runs from end to end and ranks payments with a trained model.
 
 | Part | State |
 |---|---|
@@ -20,8 +20,10 @@ Work in progress. The app runs from end to end with a simple rule score. There i
 | Simulator with four scam types and tricky innocent payments | Built |
 | Clues, simple rule score, PostgreSQL, API | Built |
 | Dashboard: queue, payment details, decisions | Built |
-| Model compared with simple rules | Next |
-| Reasons for each flag, live feed | Planned |
+| Model compared with simple rules | Built |
+| Same method on public data we did not make | Waiting for a download |
+| Reasons for each flag | Built |
+| Live feed | Next |
 | SQL insights page | Planned |
 | One-command start, model card, demo video | Planned |
 
@@ -70,6 +72,46 @@ python -m transactiq.rule_check
 | Fraud caught by a rule that is right at least half the time | 4% | at most 20% |
 
 The pass lines were set before the simulator was built.
+
+## Train the model
+
+```powershell
+python -m transactiq.train
+```
+
+This takes about two minutes and saves the model in `models/`. The app uses it if it is there,
+and the simple rules if not.
+
+Trained on days 15-60 and measured on days 61-75, with 100 payments checked a day:
+
+| Order of checking | Fraud caught | Checks that were fraud | PR-AUC |
+|---|---|---|---|
+| Random | 0.5% | 0.1% | 0.003 |
+| Largest amount against usual | 19% | 2.5% | 0.017 |
+| Simple rules | 38% | 5.0% | 0.057 |
+| Logistic regression | 57% | 7.6% | 0.207 |
+| **XGBoost model** | **76%** | **10.1%** | **0.468** |
+| Best possible | 100% | 13.3% | 1.000 |
+
+PR-AUC sums up how well fraud is ranked above everything else, from 0 to 1. The model catches
+38 percentage points more fraud than the rules (95% range 31 to 45). Most checks are still
+innocent payments: only about 13 payments a day are fraud, so 13.3% is the most anyone could
+reach.
+
+**What about a scam it has never seen?** Each row hides one scam type during training:
+
+| Scam | Simple rules | Model, scam hidden | Model, scam seen |
+|---|---|---|---|
+| Account takeover | 51% | 73% | 91% |
+| Tricked victim | 31% | 45% | 55% |
+| Mule account | 33% | 38% | 73% |
+| Testing | 39% | 56% | 86% |
+
+The model still beats the rules, but it loses a lot, and for mule accounts the gain nearly
+disappears. New kinds of scam need new examples.
+
+On two other sets of simulated people, without retraining, it caught 71% and 81% of fraud,
+against 29% and 43% for the rules.
 
 ## Run the app
 
