@@ -37,6 +37,20 @@ From the project root, with the virtual environment active:
 
 This creates `data/raw/PS_20174392719_1491204439457_log.csv` (about 470 MB).
 
+## BankSim: a test on data we did not make
+BankSim: synthetic bank payments, made by other researchers from the patterns in a Spanish
+bank's totals.
+
+- Kaggle dataset: `ealaxi/banksim1` (https://www.kaggle.com/datasets/ealaxi/banksim1)
+- License: CC BY-NC-SA 4.0. Non-commercial use only, so the data is never committed here.
+- Citation: E. A. Lopez-Rojas and S. Axelsson, "BankSim: A bank payment simulation for fraud
+  detection research", 26th European Modeling and Simulation Symposium (EMSS), 2014.
+
+With the notebook tools from above installed, this downloads about 82 MB and runs the test:
+
+    kaggle datasets download -d ealaxi/banksim1 -p data/raw --unzip
+    python -m transactiq.banksim
+
 ## Rules
 - `data/raw/` is never edited and never committed (see `.gitignore`).
 - Derived data goes in `data/processed/` and simulated data in `data/simulated/`, also never
