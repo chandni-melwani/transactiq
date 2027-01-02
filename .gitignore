@@ -21,6 +21,7 @@ __pycache__/
 # Data (large, never committed)
 data/raw/
 data/processed/
+data/simulated/
 *.csv
 *.parquet
 *.db
