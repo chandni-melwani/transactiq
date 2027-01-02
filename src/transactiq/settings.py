@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     postgres_db: str = "transactiq"
     postgres_host: str = "localhost"
     postgres_port: int = 5433
+    report_password: SecretStr = SecretStr("")  # only for the Power BI report
     retry_seconds: int = 30  # how often to retry payments that are not scored yet
 
     def database_url(self, database: str | None = None) -> URL:

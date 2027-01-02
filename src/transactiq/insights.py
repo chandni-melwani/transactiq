@@ -6,9 +6,9 @@ from sqlalchemy import Engine
 
 from transactiq.store import CHECKS_PER_DAY, INDIA, _rows, day_range
 
-# Every payment in the period with its day, its place in that day's queue, and its
-# latest decision if there is one. The queries below all start from this.
-CHECKED = f"""
+# Every payment with its day, its place in that day's queue, and its latest decision if
+# there is one. The Power BI report reads all days, and this page a chosen period.
+CHECKED_EVER = f"""
     WITH latest AS (
         SELECT DISTINCT ON (payment_id) payment_id, decision, score
         FROM decisions ORDER BY payment_id, id DESC
@@ -23,8 +23,11 @@ CHECKED = f"""
         FROM payments p
         LEFT JOIN scores s USING (payment_id)
         LEFT JOIN latest d USING (payment_id)
-        WHERE p.paid_at >= :begin AND p.paid_at < :end
-    )
+"""
+CHECKED = CHECKED_EVER + "WHERE p.paid_at >= :begin AND p.paid_at < :end)"
+RISK_GROUP = """
+    CASE WHEN score_seen >= 80 THEN '80-100' WHEN score_seen >= 65 THEN '65-79'
+         WHEN score_seen >= 50 THEN '50-64' ELSE 'Under 50' END
 """
 
 TOTALS = """
@@ -46,9 +49,8 @@ BY_DAY = """
 """
 
 # The score is the one the analyst saw, even if the payment was scored again later.
-BY_RISK = """
-    SELECT CASE WHEN score_seen >= 80 THEN '80-100' WHEN score_seen >= 65 THEN '65-79'
-                WHEN score_seen >= 50 THEN '50-64' ELSE 'Under 50' END AS risk,
+BY_RISK = f"""
+    SELECT {RISK_GROUP} AS risk,
            count(*) AS decided,
            count(*) FILTER (WHERE decision = 'fraud') AS fraud,
            avg((decision = 'fraud')::int)::float8 AS fraud_share

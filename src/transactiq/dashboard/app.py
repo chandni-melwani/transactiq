@@ -1,5 +1,6 @@
 """The analyst's screens. Run: streamlit run src/transactiq/dashboard/app.py"""
 
+import os
 from html import escape
 
 import pandas as pd
@@ -11,6 +12,11 @@ from transactiq.dashboard.words import local_time, rupees, when
 
 DONE_SHOWN = 500  # the API sends at most this many
 DECISIONS = {"fraud": "Fraud", "safe": "Safe", "not_sure": "Not sure"}
+
+
+def online_demo() -> bool:
+    """Online, strangers share one copy, so they get no way to write to each other."""
+    return os.environ.get("ONLINE_DEMO") == "1"
 
 
 def open_payment(payment_id: str | None) -> None:
@@ -161,12 +167,15 @@ def decision_form(payment: dict) -> None:
         st.subheader("Your decision")
         if past:
             st.write(f"Current decision: **{DECISIONS[past[0]['decision']]}**")
-        st.text_area(
-            "Note (optional)",
-            max_chars=1_000,
-            key=f"note-{payment['payment_id']}",
-            placeholder="What did you check?",
-        )
+        if online_demo():
+            st.caption("Notes are switched off in the online demo.")
+        else:
+            st.text_area(
+                "Note (optional)",
+                max_chars=1_000,
+                key=f"note-{payment['payment_id']}",
+                placeholder="What did you check?",
+            )
         buttons = st.columns(3)
         for column, (decision, label) in zip(buttons, DECISIONS.items(), strict=True):
             column.button(
@@ -294,6 +303,11 @@ def main() -> None:
         st.session_state.payments_seen = None
         live_status()
         st.caption("Runs on UPI-style simulated data, not real UPI data.")
+        if online_demo():
+            st.caption(
+                "Online demo: decisions are shared by all visitors and are cleared "
+                "when it restarts."
+            )
     try:
         if message := st.session_state.pop("message", None):
             st.toast(message, duration="long")  # seen wherever the page is scrolled
