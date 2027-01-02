@@ -101,7 +101,7 @@ Changes made after the first passing run, both for realism and not to change the
 | Turn the output into 0-100 using training payments | Easy to read, and keeps the model's order | It is a ranking, not a probability |
 | XGBoost's built-in SHAP values, without the `shap` package | The same method, with nothing more to install | No ready-made charts |
 | `xgboost-cpu` | 2 MB instead of a far larger download, and training takes seconds | No graphics card support |
-| Keep the model out of Git, and rebuild it with one command | The same data gives the same model | A new copy must train first |
+| Keep the model out of Git, and rebuild it with one command | The same data gives the same model on the same system | A new copy must train first, and Linux gives a slightly different model |
 | A model made with other clues is an error | Quietly using the rules would hide the problem | The app stops until it is trained again |
 | Rescoring replaces scores in place | Deleting first let a running API fill the gap with old scores. This happened, and now has a test | One slightly longer query |
 

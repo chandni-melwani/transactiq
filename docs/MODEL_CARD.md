@@ -8,7 +8,8 @@ A short fact sheet about the model, in the format most teams use.
 - **Input:** 21 clues about a payment, such as its amount against the sender's usual amount.
   The clues use only payments made earlier. IDs are never used.
 - **Output:** a risk from 0 to 100. It is a ranking, not a chance of fraud.
-- **Made by:** `python -m transactiq.train`. The same data gives the same model.
+- **Made by:** `python -m transactiq.train`. On Windows, the same data gives the same model every time.
+  Linux, including Docker, gives a slightly different one. See "Known weak points".
 
 ## What it is for
 
@@ -73,6 +74,9 @@ usually too hopeful, which is why the last days were kept back.
 - We wrote both the scams and the clues, so real results would probably be lower.
 - It has not been checked for fairness. The data has no age, gender or place to check with.
   People with new accounts or unusual hours are flagged more.
+- The tested model was trained on Windows. Docker trains its own, because XGBoost picks random
+  samples differently on Linux. On days 61-75 that one caught 77% against 76%. It has not had
+  the final test.
 - Nothing retrains it or warns when behaviour changes.
 
 More in [LIMITATIONS.md](LIMITATIONS.md).

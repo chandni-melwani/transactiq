@@ -40,6 +40,20 @@ docker compose exec api python -m transactiq.demo
 docker compose exec api python -m transactiq.feed
 ```
 
+## What it looks like
+
+The day's riskiest payments, with the main reasons:
+
+![List of payments to review, ordered by risk](docs/images/queue.jpg)
+
+One payment, with reasons for and against:
+
+![Details of one payment](docs/images/payment.jpg)
+
+What the decisions add up to. These decisions are pretend ones, made by the demo command:
+
+![Insights page with charts](docs/images/insights.jpg)
+
 ## Status
 
 | Part | State |
