@@ -136,3 +136,20 @@ checks 100 payments with only the past available. Training was not affected.
 | The dashboard gets no database password | It should only be able to talk to the API | None |
 | Ports open only on this computer, and the app runs as an ordinary user | There is no login | Others on the network cannot open it |
 | A separate lock file for the image | Test tools stay out of it | Two lock files to rebuild |
+
+## Part 5: outside data, Power BI, online demo and following the money
+
+| Decision | Why | Trade-off |
+|---|---|---|
+| Test on BankSim with the same clue and training code | It is the strongest check against circular results | It lacks phones, hours and opening dates, so some clues are empty |
+| Fix BankSim's training and test days before downloading it | The split cannot be chosen to suit the result | A different split might have been better |
+| Power BI reads two views with its own login | Report files get passed around, so it must not see accounts or notes | One more password |
+| The views and the Insights page share their SQL | Two versions of "fraud found" would soon disagree | Changing one changes both |
+| The online demo builds everything at each start | Free hosts keep nothing, and no second account is needed | The first visitor waits a minute or more |
+| No notes in the online demo | Strangers could leave text for each other | It hides one feature |
+| Follow the money is a separate list, not part of the risk score | It needs the analyst's decisions, and mixing them in would change the tested model | One more place to look |
+| Plain time and amount rules for the links, not a graph model | Easy to explain, and already useful | Misses longer or slower chains |
+| Shops are left out of the links | A dishonest shop has many honest customers | Fake-shop victims are not linked |
+
+**Was following the money worth building?** It was measured before the screen was made. See the
+table in the [README](../README.md#follow-the-money).

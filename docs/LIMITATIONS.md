@@ -55,7 +55,13 @@ Known weak points, stated plainly. Update this file in every phase.
   that is not counted, so it is "fraud found", not all fraud.
 - It shows money identified as fraud, not money saved. TransactIQ never blocks a payment.
 - Demo decisions are made from the simulator's answers. They say nothing about the model.
-- "Related" payments share an account or phone directly. Longer chains are not followed.
+- "Related" payments share an account or phone directly.
+- Follow the money looks one step past each confirmed fraud. Later steps appear only as the
+  analyst confirms more. About 9 in 10 payments it lists are innocent.
+- Its time and amount limits were chosen after looking at days 61-75 of one simulated world. Two
+  other worlds agree, but all three come from our own simulator, where we decided how mules move
+  money. It assumes the analyst recognises every fraud in the top 100. It was not part of the
+  final test.
 - The API trusts its callers. Anyone who can reach it can add payments and decisions.
 
 ## Evaluation
@@ -89,9 +95,17 @@ Known weak points, stated plainly. Update this file in every phase.
 - Nothing retrains the model or warns when payments change over time.
 - Tree models cannot be told "I don't know". An unfamiliar payment still gets a confident score.
 
-## Not built yet
+## Not finished yet
 
-- There is no test on outside public data, Power BI report or online version.
+- The test on outside public data is written, but the data has not been downloaded.
+- The Power BI data is ready and tested. The report itself has not been built, and the guide's
+  clicks have not been tried in Power BI Desktop.
+- The online demo was tested in a container with similar limits, not on the real host.
+
+## Online demo
+
+- It is a small copy with its own model, trained on 500 people, so the main results do not apply.
+- All visitors share it, and it starts again from nothing after sleeping.
 
 ## Docker
 

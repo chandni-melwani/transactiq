@@ -7,6 +7,7 @@ from streamlit.testing.v1 import AppTest
 
 from transactiq.api import create_app
 from transactiq.dashboard import client as dashboard_client
+from transactiq.dashboard.follow_page import money_map
 from transactiq.scoring import RuleScorer
 
 APP = "src/transactiq/dashboard/app.py"
@@ -102,3 +103,46 @@ def test_choosing_insights_leaves_an_open_payment(api, first):
     app.radio(key="page").set_value("Insights").run()
 
     assert app.title[0].value == "Insights"
+
+
+def test_marking_fraud_fills_the_follow_the_money_page(api, last_day):
+    app = open_app(page="Follow the money")
+    assert "Nothing to follow yet" in app.info[0].value
+
+    queue = api.get("/queue/to-check", params={"day": str(last_day.date())}).json()
+    for row in queue:
+        if row["receiver_category"] == "person":
+            url = f"/payments/{row['payment_id']}/decisions"
+            api.post(url, json={"decision": "fraud"})
+    waiting = api.get("/follow-up").json()["payments"]
+    app.run()
+
+    assert not app.exception
+    assert app.subheader[0].value.startswith(f"Check these next ({len(waiting)}")
+    shown = app.dataframe[0].value
+    assert shown["Main reason"].tolist() == [row["why"] for row in waiting]
+
+
+def test_deciding_on_a_linked_payment_opens_the_next_linked_one(api, last_day):
+    queue = api.get("/queue/to-check", params={"day": str(last_day.date())}).json()
+    for row in queue:
+        if row["receiver_category"] == "person":
+            url = f"/payments/{row['payment_id']}/decisions"
+            api.post(url, json={"decision": "fraud"})
+    first, second = api.get("/follow-up").json()["payments"][:2]
+
+    app = open_app(page="Follow the money", payment_id=first["payment_id"])
+    app.button(key="decide-safe").click().run()
+
+    assert not app.exception
+    assert app.session_state["payment_id"] == second["payment_id"]
+
+
+def test_the_money_map_adds_up_payments_between_the_same_two():
+    flow = {"sender_id": "V1", "receiver_id": "M1", "amount": 1000, "kind": "fraud"}
+    onward = {"sender_id": "M1", "receiver_id": "M2", "amount": 5, "kind": "to_check"}
+
+    drawing = money_map([flow, flow, onward], "M1")
+
+    assert '"V1" -> "M1" [label="₹2,000 in 2"' in drawing
+    assert '"M1" -> "M2" [label="₹5", style=dashed]' in drawing

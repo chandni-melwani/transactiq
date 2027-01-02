@@ -153,6 +153,8 @@ owner's OK before it is downloaded.
   `docker compose up -d --wait db`. Load data: `python -m transactiq.load_data`
 - API: `uvicorn transactiq.api:app`. Dashboard:
   `streamlit run src/transactiq/dashboard/app.py`
+- Test on outside data: `python -m transactiq.banksim`. Power BI data:
+  `python -m transactiq.reporting`. Does following the money help: `python -m transactiq.follow_up`
 - Live feed: `python -m transactiq.feed`. Pretend decisions: `python -m transactiq.demo`
 - Test: `python -m pytest` (database tests are skipped if PostgreSQL is not running)
 - Lint and format: `ruff check .` and `ruff format .`
@@ -169,4 +171,7 @@ owner's OK before it is downloaded.
   Part 2.
 - Part 4 (final test, one-command start, model card, guide) is built on `feat/part-4-final`, on
   top of Part 3. The final test has been run. Do not run it again after changing the model.
-- Next: Part 5 (Power BI report and online demo), and the outside dataset.
+- Part 5 is on `feat/part-5-outside-data`, on top of Part 4. Built: the BankSim test, Power BI
+  views and guide, the online demo and Follow the money.
+- Waiting for the owner: merging, the OK to download BankSim, installing Power BI Desktop and a
+  Streamlit Community Cloud account.

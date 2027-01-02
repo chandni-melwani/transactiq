@@ -7,6 +7,7 @@ import pandas as pd
 import streamlit as st
 
 from transactiq.dashboard import client
+from transactiq.dashboard.follow_page import follow_page
 from transactiq.dashboard.insights_page import insights_page
 from transactiq.dashboard.words import local_time, rupees, when
 
@@ -75,7 +76,7 @@ def payment_table(rows: list[dict], name: str, empty: str) -> None:
             "Main reason": [main_reason(row) for row in rows],
         }
     )
-    if name != "to_check":
+    if name in ("check_again", "done"):
         table["Decision"] = [DECISIONS[row["decision"]] for row in rows]
         table["Note"] = [row["note"] for row in rows]
     key = f"{name}-{st.session_state.get('table_version', 0)}"
@@ -209,13 +210,20 @@ def save_decision(payment_id: str, decision: str) -> None:
     note = st.session_state.get(f"note-{payment_id}", "")
     try:
         client.decide(payment_id, decision, note)
-        day = st.session_state.get("chosen_day")
-        queue = client.get("/queue/to-check", day=day) if day else []
+        queue = next_payments()
     except client.ApiError as error:
         st.session_state.message = f"Not saved. {error}"
         return
     st.session_state.message = f"Saved as {DECISIONS[decision]}."
     open_payment(queue[0]["payment_id"] if queue else None)
+
+
+def next_payments() -> list[dict]:
+    """The list the analyst came from."""
+    if st.session_state.get("page") == "Follow the money":
+        return client.get("/follow-up")["payments"]
+    day = st.session_state.get("chosen_day")
+    return client.get("/queue/to-check", day=day) if day else []
 
 
 def histories(payment: dict) -> None:
@@ -299,7 +307,12 @@ def main() -> None:
     st.set_page_config("TransactIQ", page_icon="🔎", layout="wide")
     with st.sidebar:
         st.header("TransactIQ")
-        st.radio("Page", ["Review", "Insights"], key="page", on_change=leave_payment)
+        st.radio(
+            "Page",
+            ["Review", "Follow the money", "Insights"],
+            key="page",
+            on_change=leave_payment,
+        )
         st.session_state.payments_seen = None
         live_status()
         st.caption("Runs on UPI-style simulated data, not real UPI data.")
@@ -313,6 +326,8 @@ def main() -> None:
             st.toast(message, duration="long")  # seen wherever the page is scrolled
         if payment_id := st.session_state.get("payment_id"):
             details_page(payment_id)
+        elif st.session_state.page == "Follow the money":
+            follow_page(payment_table)
         elif st.session_state.page == "Insights":
             insights_page()
         else:

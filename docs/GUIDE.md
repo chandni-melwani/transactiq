@@ -17,7 +17,9 @@ final test, checking 100 a day caught 72% of fraud, against 38% with simple rule
    examples, weighs the clues together.
 4. **It joins the list.** The analyst sees the day's top 100, with reasons for and against.
 5. **The analyst decides:** Fraud, Safe or Not sure. Every decision is kept.
-6. **Insights add it up:** how much fraud, how much money, which accounts keep appearing.
+6. **The money is followed.** Each confirmed fraud points to linked payments worth checking next,
+   such as money the receiver quickly sent on.
+7. **Insights add it up:** how much fraud, how much money, which accounts keep appearing.
 
 ## The four scams
 

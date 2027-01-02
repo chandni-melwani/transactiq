@@ -5,7 +5,7 @@ day. TransactIQ aims to show which ones to check first, and why each one looks r
 
 It advises and the analyst decides. It never blocks a payment.
 
-> **Data note:** this project uses no real UPI or customer data. The app will run on
+> **Data note:** this project uses no real UPI or customer data. The app runs on
 > UPI-style simulated data from its own simulator. The early experiments use PaySim, a public
 > synthetic dataset. Results show the method, not real-world fraud detection performance.
 
@@ -14,6 +14,8 @@ It advises and the analyst decides. It never blocks a payment.
 On 15 days it had never seen, with 100 payments checked a day, the model caught **72% of fraud,
 against 38% for simple rules**. About 8% of its checks were fraud, and the best possible is 11%.
 This is on simulated data. Details and weak points are in the [model card](docs/MODEL_CARD.md).
+
+![Six screens of the app, one after another](docs/images/demo.gif)
 
 New here? Read [TransactIQ in plain English](docs/GUIDE.md) first.
 
@@ -50,6 +52,10 @@ One payment, with reasons for and against:
 
 ![Details of one payment](docs/images/payment.jpg)
 
+Where the money went after a confirmed fraud, and which payments to check next:
+
+![Accounts linked by fraud payments](docs/images/follow.jpg)
+
 What the decisions add up to. These decisions are pretend ones, made by the demo command:
 
 ![Insights page with charts](docs/images/insights.jpg)
@@ -63,9 +69,11 @@ What the decisions add up to. These decisions are pretend ones, made by the demo
 | PostgreSQL, API, live feed and the analyst's screens | Built |
 | Insights page in SQL | Built |
 | One-command start and final test | Built |
+| Follow the money: finds payments linked to confirmed fraud | Built |
 | PaySim case study | Built |
-| The same method on public data made by someone else | Waiting for a download |
-| Power BI report, online demo | Planned |
+| The same method on public data made by someone else | Written, waiting for the download |
+| [Power BI report](docs/POWER_BI.md) | Data ready, report not built |
+| [Online demo](docs/ONLINE_DEMO.md) | Ready, not online yet |
 
 ## Design
 
@@ -153,6 +161,27 @@ disappears. New kinds of scam need new examples.
 
 On two other sets of simulated people, without retraining, it caught 71% and 81% of fraud,
 against 29% and 43% for the rules.
+
+## Follow the money
+
+Stolen money usually goes to a mule account, which is someone else's account used to move it
+on. When the analyst marks a payment as fraud, the app lists payments linked to it: money the
+receiver sent on within a day, and other payments into the same account within three days.
+
+```powershell
+python -m transactiq.follow_up
+```
+
+This measures whether that helps, on days 61-75 of three simulated worlds:
+
+| World | Fraud | In the daily top 100 | Extra checks a day | More fraud found | By checking further down the list |
+|---|---|---|---|---|---|
+| Seed 7 | 200 | 151 | 15 | **27** | 2 |
+| Seed 8 | 195 | 139 | 18 | **36** | 10 |
+| Seed 9 | 174 | 140 | 15 | **17** | 4 |
+
+It assumes the analyst recognises every fraud in the top 100. This is practice data, not the
+final test.
 
 ## Run the app without the app containers
 
