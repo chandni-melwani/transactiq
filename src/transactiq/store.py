@@ -17,6 +17,7 @@ log = logging.getLogger(__name__)
 
 INDIA = ZoneInfo("Asia/Kolkata")
 CHECKS_PER_DAY = 100
+LARGEST_AMOUNT = 10_000_000  # rupees, far above any UPI limit
 EXPLAINED_PER_DAY = 200  # reasons are saved for this many of each day's payments
 PAYMENT_COLUMNS = [
     "payment_id",
@@ -121,13 +122,19 @@ def _history(
     return payments, people
 
 
-def unscored_ids(engine: Engine, limit: int | None = None) -> list[str]:
+def unscored_ids(engine: Engine) -> list[str]:
     sql = """
         SELECT p.payment_id FROM payments p
         LEFT JOIN scores s USING (payment_id)
-        WHERE s.payment_id IS NULL ORDER BY p.paid_at LIMIT :limit
+        WHERE s.payment_id IS NULL ORDER BY p.paid_at, p.payment_id
     """
-    return [row["payment_id"] for row in _rows(engine, sql, limit=limit)]
+    return [row["payment_id"] for row in _rows(engine, sql)]
+
+
+def scored_by_others(engine: Engine, scorer: Scorer) -> bool:
+    """Whether any saved score came from a different model."""
+    sql = "SELECT EXISTS (SELECT 1 FROM scores WHERE scorer <> :name) AS found"
+    return _rows(engine, sql, name=scorer.name)[0]["found"]
 
 
 def _clues_for(engine: Engine, ids: list[str], everyone: bool) -> tuple:
@@ -192,17 +199,19 @@ def score_payments(
 def score_missing(engine: Engine, scorer: Scorer, batch: int = 200) -> dict[str, int]:
     """Retry everything not scored yet. One bad payment cannot block the rest."""
     scored = failed = 0
-    ids = unscored_ids(engine, batch)
-    try:
-        scored = score_payments(engine, scorer, ids)
-    except Exception:
-        log.exception("Scoring %d payments at once failed", len(ids))
-        for payment_id in ids:
-            try:
-                scored += score_payments(engine, scorer, [payment_id])
-            except Exception:
-                log.exception("Payment %s is still not scored", payment_id)
-                failed += 1
+    waiting = unscored_ids(engine)
+    for start in range(0, len(waiting), batch):
+        ids = waiting[start : start + batch]
+        try:
+            scored += score_payments(engine, scorer, ids)
+        except Exception:
+            log.exception("Scoring %d payments at once failed", len(ids))
+            for payment_id in ids:
+                try:
+                    scored += score_payments(engine, scorer, [payment_id])
+                except Exception:
+                    log.exception("Payment %s is still not scored", payment_id)
+                    failed += 1
     return {"scored": scored, "failed": failed}
 
 

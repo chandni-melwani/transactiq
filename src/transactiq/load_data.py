@@ -13,10 +13,12 @@ from transactiq.database import connect
 from transactiq.scoring import get_scorer
 from transactiq.settings import get_settings
 from transactiq.store import (
+    LARGEST_AMOUNT,
     PAYMENT_COLUMNS,
     save_accounts,
     save_payments,
     score_everything,
+    scored_by_others,
 )
 
 
@@ -29,7 +31,8 @@ def check_payments(
     checks = {
         "missing value": payments[PAYMENT_COLUMNS].isna().any(axis=1),
         "bad time": paid_at.isna(),
-        "amount is not positive": ~(amount > 0),
+        "amount is not positive": ~(amount.round(2) > 0),
+        "amount is too large": amount > LARGEST_AMOUNT,
         "repeated payment ID": payments["payment_id"].duplicated(),
         "pays itself": payments["sender_id"] == payments["receiver_id"],
         "unknown account": ~(
@@ -73,7 +76,9 @@ def main(argv: list[str] | None = None) -> None:
     print(f"Added {save_accounts(engine, accounts):,} accounts")
     print(f"Added {save_payments(engine, good):,} payments")
     scorer = get_scorer()
-    scored = score_everything(engine, scorer, replace=args.rescore)
+    # Risks from two models cannot share a list, so a new model scores everything again.
+    replace = args.rescore or scored_by_others(engine, scorer)
+    scored = score_everything(engine, scorer, replace=replace)
     print(f"Scored {scored:,} payments with {scorer.name}")
 
 

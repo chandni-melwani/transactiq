@@ -2,7 +2,7 @@ import pandas as pd
 import pytest
 from sqlalchemy import text
 
-from transactiq import store
+from transactiq import load_data, store
 from transactiq.load_data import check_payments
 from transactiq.scoring import RuleScorer
 
@@ -27,6 +27,8 @@ def payment(**changes) -> dict:
         ({"paid_at": "yesterday-ish"}, "bad time"),
         ({"amount": -5.0}, "amount is not positive"),
         ({"amount": 0.0}, "amount is not positive"),
+        ({"amount": 0.004}, "amount is not positive"),  # rounds to 0.00
+        ({"amount": float("inf")}, "amount is too large"),
         ({"receiver_id": "A1"}, "pays itself"),
         ({"receiver_id": "A9"}, "unknown account"),
         ({"payment_id": "P0"}, "repeated payment ID"),
@@ -93,3 +95,27 @@ def test_rescoring_replaces_every_score_and_leaves_no_gap(engine, small_sim):
     assert changed == len(small_sim.payments)
     sql = "SELECT scorer, count(*) AS n FROM scores GROUP BY scorer"
     assert store._rows(engine, sql) == [{"scorer": "new", "n": changed}]
+
+
+def test_a_new_model_is_noticed(engine, small_sim):
+    store.save_accounts(engine, small_sim.accounts)
+    store.save_payments(engine, small_sim.payments)
+    assert not store.scored_by_others(engine, RuleScorer())  # nothing scored yet
+    store.score_everything(engine, RuleScorer())
+
+    assert not store.scored_by_others(engine, RuleScorer())
+    assert store.scored_by_others(engine, NewScorer())
+
+
+def test_loading_with_a_new_model_scores_everything_again(
+    engine, small_sim, tmp_path, monkeypatch
+):
+    for name in ("payments", "accounts"):
+        getattr(small_sim, name).to_csv(tmp_path / f"{name}.csv", index=False)
+    monkeypatch.setattr(load_data, "connect", lambda url: engine)
+    for scorer in (RuleScorer(), NewScorer()):
+        monkeypatch.setattr(load_data, "get_scorer", lambda scorer=scorer: scorer)
+        load_data.main(["--data", str(tmp_path)])
+
+        names = store._rows(engine, "SELECT DISTINCT scorer FROM scores")
+        assert names == [{"scorer": scorer.name}]

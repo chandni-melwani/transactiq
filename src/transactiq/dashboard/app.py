@@ -1,5 +1,7 @@
 """The analyst's screens. Run: streamlit run src/transactiq/dashboard/app.py"""
 
+from html import escape
+
 import pandas as pd
 import streamlit as st
 
@@ -133,7 +135,7 @@ def scroll_to_top(payment_id: str) -> None:
     """
     script = "document.querySelector('[data-testid=stMain]')?.scrollTo(0, 0)"
     st.html(
-        f"<script data-payment='{payment_id}'>{script}</script>",
+        f"<script data-payment='{escape(payment_id)}'>{script}</script>",
         unsafe_allow_javascript=True,
     )
 

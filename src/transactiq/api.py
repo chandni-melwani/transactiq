@@ -20,13 +20,17 @@ from transactiq.settings import get_settings
 log = logging.getLogger(__name__)
 
 
+# IDs are shown on screen, so nothing that could be read as HTML is allowed in them.
+Id = Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]{1,40}$")]
+
+
 class NewPayment(BaseModel):
-    payment_id: str = Field(min_length=1, max_length=40)
+    payment_id: Id
     paid_at: AwareDatetime
-    sender_id: str = Field(min_length=1, max_length=40)
-    receiver_id: str = Field(min_length=1, max_length=40)
-    amount: float = Field(gt=0, le=10_000_000, allow_inf_nan=False)
-    device_id: str = Field(min_length=1, max_length=40)
+    sender_id: Id
+    receiver_id: Id
+    amount: float = Field(ge=0.01, le=store.LARGEST_AMOUNT, allow_inf_nan=False)
+    device_id: Id
 
 
 class NewDecision(BaseModel):

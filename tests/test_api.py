@@ -148,3 +148,12 @@ def test_unknown_payment_and_bad_decision_are_refused(client, day):
     assert client.get("/payments/NOPE").status_code == 404
     assert decide(client, "NOPE", "fraud").status_code == 404
     assert decide(client, target, "maybe").status_code == 422
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [{"amount": 0.004}, {"payment_id": "'><img src=x>"}, {"device_id": "a\0b"}],
+)
+def test_values_the_database_or_screen_cannot_hold_are_refused(client, small_sim, bad):
+    payment = new_payment(small_sim, **bad)
+    assert client.post("/payments", json=payment).status_code == 422

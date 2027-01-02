@@ -23,6 +23,8 @@ def test_engine():
     settings = get_settings()
     # Set TEST_DB to run groups of tests side by side without sharing tables.
     name = os.environ.get("TEST_DB", f"{settings.postgres_db}_test")
+    if "_test" not in name:
+        pytest.exit(f"TEST_DB is {name}. Tests empty it, so its name needs _test in it")
     admin = create_engine(settings.database_url(), isolation_level="AUTOCOMMIT")
     try:
         with admin.connect() as connection:
