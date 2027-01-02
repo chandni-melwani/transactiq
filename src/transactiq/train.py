@@ -90,7 +90,7 @@ def compare(table: Table, model: ModelScorer) -> tuple[pd.DataFrame, tuple]:
     valid = table.days(TRAIN_DAYS + 1, VALIDATION_DAYS)
     rules = rule_score(valid.clues)
     scores = {
-        "random order": np.random.default_rng(0).random(len(valid.labels)),
+        "random order": np.zeros(len(valid.labels)),  # ties give the exact average
         "amount above usual": valid.clues["amount_vs_usual"],
         "simple rules": rules,
         "logistic regression": logistic_scores(train, valid),

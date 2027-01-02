@@ -1,3 +1,18 @@
+# Everything: docker compose up --build
+# Only the database, for working on the code: docker compose up -d --wait db
+x-app: &app
+  build: .
+  image: transactiq
+  environment: &app-environment
+    POSTGRES_USER: ${POSTGRES_USER}
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    POSTGRES_DB: ${POSTGRES_DB}
+    POSTGRES_HOST: db
+    POSTGRES_PORT: 5432
+  volumes:
+    - app-data:/app/data
+    - app-models:/app/models
+
 services:
   db:
     image: postgres:18
@@ -15,5 +30,43 @@ services:
       timeout: 3s
       retries: 20
 
+  # Makes the data, trains the model and loads the database, then stops. Later starts
+  # skip what is already there.
+  setup:
+    <<: *app
+    command: ["python", "-m", "transactiq.first_start"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *app
+    command: ["uvicorn", "transactiq.api:app", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    depends_on:
+      setup:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import httpx; httpx.get('http://localhost:8000/health').raise_for_status()"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  dashboard:
+    build: .
+    image: transactiq
+    command: ["streamlit", "run", "src/transactiq/dashboard/app.py"]
+    environment:  # no database password: the dashboard talks only to the API
+      API_URL: http://api:8000
+      STREAMLIT_SERVER_ADDRESS: 0.0.0.0
+    ports:
+      - "127.0.0.1:${DASHBOARD_PORT:-8501}:8501"
+    depends_on:
+      api:
+        condition: service_healthy
+
 volumes:
+  app-data:
+  app-models:
   db-data:

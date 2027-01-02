@@ -122,3 +122,17 @@ Changes made after the first passing run, both for realism and not to change the
 receiver had no recent new senders, live scoring looked at the wrong 24 hours. An earlier test
 missed it because it checked 10 payments and let the live side see later ones. The test now
 checks 100 payments with only the past available. Training was not affected.
+
+## Part 4: final test and one-command start
+
+| Decision | Why | Trade-off |
+|---|---|---|
+| Commit the final test's code before running it once | Shows the test was not adjusted to suit the result | A poor result would have had to stay |
+| Test the model trained on days 15-60, without retraining on days 61-75 | It is the same model as in the app and every other table | Newer data might have helped it |
+| Report the drop in PR-AUC and why it happened | Hiding it would make the rest hard to trust | A less tidy story |
+| "Random" is the exact average, not one draw | One draw can be lucky: it gave 5.9% where the average is 2.5% | None |
+| One image for the API and dashboard | One thing to build | The dashboard carries packages it does not use |
+| A one-time `setup` step that skips what exists | One command works both the first time and later | The first start takes minutes |
+| The dashboard gets no database password | It should only be able to talk to the API | None |
+| Ports open only on this computer, and the app runs as an ordinary user | There is no login | Others on the network cannot open it |
+| A separate lock file for the image | Test tools stay out of it | Two lock files to rebuild |

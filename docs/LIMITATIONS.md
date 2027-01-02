@@ -72,9 +72,13 @@ Known weak points, stated plainly. Update this file in every phase.
 - It learned from our own simulator, so its score says the method works on this data. It does
   not say how it would do on real payments.
 - The validation days have been looked at, and the simulator and clues were built by people who
-  knew the scams. The final test on days 76-90 is still to come.
-- While trying the live feed, 378 payments from day 76 were scored by mistake. They were
-  removed, and their answers were never looked at or compared with the scores.
+  knew the scams. The final test on days 76-90 was
+  run once, after every choice was made.
+- Before that, while trying the live feed, 378 payments from day 76 were scored by mistake. They
+  were removed, and their answers were not looked at or compared with the scores.
+- After the final test, the "random" row was changed from one random draw to the exact average.
+  The model and its numbers did not change.
+- In the final test PR-AUC was half its practice value. The [model card](MODEL_CARD.md) explains.
 - With about 200 scam payments in the validation days, results for one scam type can move by
   several points by luck.
 - A scam type missing from training is caught much less often. For mule accounts the model is
@@ -87,7 +91,14 @@ Known weak points, stated plainly. Update this file in every phase.
 
 ## Not built yet
 
-- There is no one-command start, final test result or online version.
+- There is no test on outside public data, Power BI report or online version.
+
+## Docker
+
+- The image is about 1.2 GB, mostly scientific Python packages.
+- It is set up for one computer: no HTTPS, no login and no backups.
+- Changing `POSTGRES_PASSWORD` after the first start does not change the saved database's
+  password.
 
 ## Repo safety
 

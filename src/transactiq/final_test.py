@@ -28,7 +28,7 @@ def final_results(
     test = table.days(VALIDATION_DAYS + 1, LAST_DAY)
     rules, ours = rule_score(test.clues), model.margin(test.clues)
     scores = {
-        "random order": np.random.default_rng(0).random(len(test.labels)),
+        "random order": np.zeros(len(test.labels)),  # ties give the exact average
         "amount above usual": test.clues["amount_vs_usual"],
         "simple rules": rules,
         "XGBoost model": ours,

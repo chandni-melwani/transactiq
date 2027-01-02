@@ -9,24 +9,49 @@ It advises and the analyst decides. It never blocks a payment.
 > UPI-style simulated data from its own simulator. The early experiments use PaySim, a public
 > synthetic dataset. Results show the method, not real-world fraud detection performance.
 
-## Status
+## Result
 
-Work in progress. The app runs from end to end: live payments arrive, a trained model ranks
-them, and an analyst decides.
+On 15 days it had never seen, with 100 payments checked a day, the model caught **72% of fraud,
+against 38% for simple rules**. About 8% of its checks were fraud, and the best possible is 11%.
+This is on simulated data. Details and weak points are in the [model card](docs/MODEL_CARD.md).
+
+New here? Read [TransactIQ in plain English](docs/GUIDE.md) first.
+
+## Start it with one command
+
+Needs [Docker Desktop](https://www.docker.com/products/docker-desktop/) and nothing else. Copy
+`.env.example` to `.env`, change the password in it, then run:
+
+```powershell
+docker compose up --build
+```
+
+The first start takes several minutes: it makes the data, trains the model and fills the
+database. Then open http://localhost:8501. Stop it with Ctrl+C. Later starts are much quicker.
+
+To see it with something in it, run these in a second terminal. The first adds pretend past
+decisions for the Insights page, and the second sends live payments:
+
+```powershell
+docker compose exec api python -m transactiq.demo
+```
+
+```powershell
+docker compose exec api python -m transactiq.feed
+```
+
+## Status
 
 | Part | State |
 |---|---|
-| PaySim case study: features, time split, ranking metrics, baseline model | Built |
-| Repo safety: secret scanning, linting, tests in CI | Built |
 | Simulator with four scam types and tricky innocent payments | Built |
-| Clues, simple rule score, PostgreSQL, API | Built |
-| Dashboard: queue, payment details, decisions | Built |
-| Model compared with simple rules | Built |
-| Same method on public data we did not make | Waiting for a download |
-| Reasons for each flag | Built |
-| Live feed | Built |
-| SQL insights page | Built |
-| One-command start, final test, model card, demo video | Next |
+| Clues, rules and a trained model, with reasons for each flag | Built |
+| PostgreSQL, API, live feed and the analyst's screens | Built |
+| Insights page in SQL | Built |
+| One-command start and final test | Built |
+| PaySim case study | Built |
+| The same method on public data made by someone else | Waiting for a download |
+| Power BI report, online demo | Planned |
 
 ## Design
 
@@ -35,7 +60,7 @@ Simulator -> API -> clues -> model -> PostgreSQL -> API -> dashboard
 A clue is a comparison with that person's own past, such as an unusual amount or a new
 receiver.
 
-## Set up
+## Set up for working on the code
 
 Needs Python 3.12. On Windows PowerShell:
 
@@ -83,11 +108,12 @@ python -m transactiq.train
 This takes about two minutes and saves the model in `models/`. The app uses it if it is there,
 and the simple rules if not.
 
-Trained on days 15-60 and measured on days 61-75, with 100 payments checked a day:
+Trained on days 15-60 and measured on days 61-75, with 100 payments checked a day. These are the
+practice results. The final ones are in the [model card](docs/MODEL_CARD.md).
 
 | Order of checking | Fraud caught | Checks that were fraud | PR-AUC |
 |---|---|---|---|
-| Random | 0.5% | 0.1% | 0.003 |
+| Random (average) | 2.4% | 0.3% | 0.003 |
 | Largest amount against usual | 19% | 2.5% | 0.017 |
 | Simple rules | 38% | 5.0% | 0.057 |
 | Logistic regression | 57% | 7.6% | 0.207 |
@@ -114,13 +140,13 @@ disappears. New kinds of scam need new examples.
 On two other sets of simulated people, without retraining, it caught 71% and 81% of fraud,
 against 29% and 43% for the rules.
 
-## Run the app
+## Run the app without the app containers
 
-Needs Docker Desktop, and the data from the step above. Copy `.env.example` to `.env` and change
-the password first.
+Useful while changing code. Needs Docker Desktop for the database, the data from above, and
+`.env` as described at the top.
 
 ```powershell
-docker compose up -d --wait
+docker compose up -d --wait db
 python -m transactiq.load_data
 ```
 
@@ -165,5 +191,7 @@ database tests are skipped if PostgreSQL is not running.
 
 ## More
 
+- [Plain-English guide](docs/GUIDE.md): the whole project on one page
+- [Model card](docs/MODEL_CARD.md): what the model is, its results and weak points
 - [Decisions](docs/DECISIONS.md): what was chosen and why
 - [Limitations](docs/LIMITATIONS.md): what is weak, missing or simplified

@@ -1,4 +1,6 @@
-# What the code needs to run
+# What the code needs to run. After changing this, rebuild both lock files: the one for
+# the Docker image with this command, and the other with the one in requirements-dev.txt.
+#   uv pip compile requirements.txt --universal --python-version 3.12 --generate-hashes --no-emit-package transactiq -o requirements.lock
 fastapi==0.170.9
 httpx==0.29.0
 numpy==2.6.0  # makes the random numbers, so the version affects simulated data

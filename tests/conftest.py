@@ -32,7 +32,9 @@ def test_engine():
     except OperationalError:
         if os.environ.get("CI"):
             raise
-        pytest.skip("PostgreSQL is not running. Start it: docker compose up -d --wait")
+        pytest.skip(
+            "PostgreSQL is not running. Start it: docker compose up -d --wait db"
+        )
     finally:
         admin.dispose()
     engine = connect(settings.database_url(name))

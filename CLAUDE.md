@@ -141,15 +141,16 @@ owner's OK before it is downloaded.
 - Activate: `.venv\Scripts\Activate.ps1`
 - Install: `python -m pip install --require-hashes --only-binary :all: -r requirements-dev.lock`,
   then `python -m pip install --no-deps -e .`, then `pre-commit install`
-- After changing `requirements.txt` or `requirements-dev.txt`, rebuild `requirements-dev.lock`
-  with the command at the top of `requirements-dev.txt`. CI and local installs use the lock file.
+- Everything in Docker: `docker compose up --build`
+- After changing `requirements.txt` or `requirements-dev.txt`, rebuild both lock files with the
+  commands at the top of those two files. CI and local installs use the lock file.
 - Notebooks and data download: `python -m pip install -r requirements-notebooks.txt`
 - Make data: `python -m transactiq.simulator` (saved in `data/simulated/`, never committed)
 - Try single rules on it: `python -m transactiq.rule_check`
 - Train the model: `python -m transactiq.train` (saved in `models/`, never committed), then
   `python -m transactiq.load_data --rescore`
 - Start the database: copy `.env.example` to `.env`, set a password, then
-  `docker compose up -d --wait`. Load data: `python -m transactiq.load_data`
+  `docker compose up -d --wait db`. Load data: `python -m transactiq.load_data`
 - API: `uvicorn transactiq.api:app`. Dashboard:
   `streamlit run src/transactiq/dashboard/app.py`
 - Live feed: `python -m transactiq.feed`. Pretend decisions: `python -m transactiq.demo`
@@ -166,4 +167,6 @@ owner's OK before it is downloaded.
   public data waits for the owner's OK to download it.
 - Part 3 (live feed and insights page) is built on `feat/part-3-live-insights`, on top of
   Part 2.
-- Next: Part 4 (final test, one-command start, model card, guide).
+- Part 4 (final test, one-command start, model card, guide) is built on `feat/part-4-final`, on
+  top of Part 3. The final test has been run. Do not run it again after changing the model.
+- Next: Part 5 (Power BI report and online demo), and the outside dataset.

@@ -1,0 +1,9 @@
+# Send only what the image needs. This keeps .env, data and Git history out of it.
+*
+!requirements.lock
+!pyproject.toml
+!README.md
+!.streamlit/config.toml
+!src
+**/__pycache__
+**/*.egg-info
