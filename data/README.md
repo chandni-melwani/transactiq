@@ -14,6 +14,7 @@ This data is synthetic. It does not contain real UPI or real customer transactio
 ## Download
 From the project root, with the virtual environment active:
 
+    python -m pip install -r requirements-notebooks.txt
     kaggle datasets download -d ealaxi/paysim1 -p data/raw --unzip
 
 This creates `data/raw/PS_20174392719_1491204439457_log.csv` (about 470 MB).
