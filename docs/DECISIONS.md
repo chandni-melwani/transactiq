@@ -35,3 +35,38 @@ entry instead of rewriting the old one.
 | Pin direct dependencies only | Simple, and enough at this size | Indirect packages can still change. A lock file is the stricter standard |
 | Lock every CI package with hashes, and run no setup scripts (replaces the row above for CI) | SonarCloud flagged the first version. This stops silent changes and tampered downloads | The lock file must be rebuilt with `uv` when a package changes |
 | Keep SonarCloud, which was already connected | Found an unsafe install step that ruff and gitleaks do not look for | Its warnings need judgement, and it is set up outside this repo |
+
+## Plan additions, approved 2027-01-02
+
+| Decision | Why | Trade-off |
+|---|---|---|
+| Phase 2 is a proper ETL pipeline in Python, with data checks and safe re-runs | Bad or repeated data should never reach the analyst | More code than a one-off script |
+| Optional Power BI report after Phase 6, with read-only database access | Useful for trends, and common in analyst jobs | The one exception to "only through the API" |
+| Leave out Airflow | One small pipeline, heavy setup, and no native Windows support | Less to show for data engineering jobs |
+| Leave out Metabase | Power BI covers the same need | Power BI Desktop runs on Windows only |
+
+## Phase 1: simulator
+
+| Decision | Why | Trade-off |
+|---|---|---|
+| Write a recipe for each kind of person and scam, with random variation | Easy to explain and test, and we have no real data to copy | Only contains behaviour we thought of |
+| Keep the answers in a separate `labels.csv` | Clue code cannot use them by accident | One join when training |
+| No balance columns | They were PaySim's giveaway | "Emptied the account" cannot be a clue |
+| Random IDs, and random order within the same second | Otherwise scam accounts or payments could stand out | IDs are harder to read |
+| Mules are ordinary people with ordinary payments | Real mule accounts are often borrowed, and a special account type would be a giveaway | Harder to detect |
+| Label a mule's outgoing payments as `mule_account`. The incoming payment keeps the label of the scam that caused it | Each payment gets one clear label | A mule's own spending is labelled innocent |
+| More innocent lookalikes than scams | Otherwise "looks odd" would mean "is fraud" | Scores will look lower |
+| A 5,000 rupee limit for 24 hours after a new phone, for everyone | [Cashfree's UPI limits page](https://www.cashfree.com/docs/payments/manage/payment-methods/upi-transaction-limits) describes it. A large bill on a brand-new phone is not possible | Banks may apply stricter limits |
+| Set typical amounts near published averages, such as [1,238 rupees in October 2026](https://fintechbiznews.com/fintech-technology/avg-upi-ticket-size-shrunk-to-rs1238-in-oct26-yy) | Gives the data one outside check | Averages can match while details do not |
+| Fix the single-rule pass lines before building: 50% of all fraud, 80% of one scam, 20% for a rule that is right half the time | Stops us moving the line to suit the result | The exact numbers are a judgement |
+| Check days 15-75 on three seeds | Shows the result is not luck, and keeps the last 15 days for the final test | Less data in the check |
+| Pin NumPy and install from the lock file locally too | The laptop had a different NumPy from CI, which can change the data for the same seed | Longer install commands |
+| Save CSV, not Parquet | Opens anywhere and needs no new package | Bigger and slower files |
+| Accept SonarCloud's lock-file warning (`text:S8565`) | CI already installs hash-checked versions, and the rule does not recognise our file name. pip still marks the recognised `pylock.toml` as experimental | The owner must accept it on their site |
+
+Changes made after the first passing run, both for realism and not to change the result:
+
+- Typical merchant amounts were lowered, because their average (815 rupees) was above
+  published figures (roughly 590 to 640).
+- Fake-shop scams now go to a few dishonest shops. They were going to popular genuine shops,
+  which made those labels wrong.

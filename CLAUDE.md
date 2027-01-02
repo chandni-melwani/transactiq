@@ -77,15 +77,20 @@ reproducibility and honest evaluation.
   fraud/safe decisions, SQL insights page.
 - **Avoid circular results:** include innocent payments that look suspicious, hold one scam
   type out of training, and test the method on public data we did not create.
-- **Left out:** automatic blocking, chatbots, Kafka, Kubernetes, MLflow.
-- **Optional at the end:** mule network finder, online hosting.
+- **Left out:** automatic blocking, chatbots, Kafka, Kubernetes, MLflow, Airflow, Metabase.
+- **Optional at the end:** mule network finder, online hosting, and a small Power BI report on
+  trends (after Phase 6). Streamlit stays the main app.
 - **Order:** get a simple version working end to end first, then improve each part.
 
 ## How the parts connect
 
 Simulator -> API -> clues -> model -> PostgreSQL -> API -> dashboard
 
-- The dashboard never touches the database directly. Everything goes through the API.
+- The dashboard never touches the database directly. Everything goes through the API. The one
+  exception is the optional Power BI report, which would get read-only database access.
+- Simulator -> clues -> score -> PostgreSQL is an ETL pipeline (extract, transform, load) in
+  plain Python. It checks the data, such as missing values and negative amounts, and is safe to
+  run twice without creating duplicates.
 - Training and the live app use the same clue code.
 - If scoring fails, save the payment as "not scored yet", never as 0. Retry automatically
   and show the number of unscored payments on the dashboard.
@@ -97,7 +102,7 @@ Simulator -> API -> clues -> model -> PostgreSQL -> API -> dashboard
 |---|---|---|
 | 0 | Safe repo: ignore rules, secret scanning, ruff, CI, current README, docs files | CI is green |
 | 1 | Simulator: normal payments, 4 scams, tricky innocent payments | No single rule catches nearly all fraud |
-| 2 | Clues, simple rule score, database, API | The API returns a day's top 100 |
+| 2 | Clues, simple rule score, database, API, ETL data checks | The API returns a day's top 100, and a second run adds no duplicates |
 | 3 | Dashboard: queue, payment details, decisions | The app can be demoed end to end |
 | 4 | Model against rules, hidden scam test, public data test, PaySim case study | The model's value is shown, or honestly not |
 | 5 | Reasons for each flag, live feed | New payments arrive with explanations |
@@ -115,6 +120,9 @@ the notebooks as the PaySim case study.
 - PaySim is a case study only. The rule `amount == oldbalanceOrg` catches about 98% of its
   fraud in the train and validation days with no false alarms, and `hour` is largely a
   simulator effect.
+- Simulated data: days 1-60 train, 61-75 validation, 76-90 test. Do not score the test days
+  before Phase 7. Never use account, device or payment IDs as model inputs.
+- The single-rule pass lines in `rule_check.py` were agreed before building. Do not move them.
 
 ## Environment
 
@@ -123,17 +131,22 @@ the notebooks as the PaySim case study.
 - Stack: pandas, scikit-learn, XGBoost, SHAP, PostgreSQL, SQLAlchemy, FastAPI, Streamlit,
   Docker Compose, pytest, ruff, pre-commit, GitHub Actions. Many are not installed yet.
 - Activate: `.venv\Scripts\Activate.ps1`
-- Install: `python -m pip install -r requirements-dev.txt`, then `pre-commit install`
+- Install: `python -m pip install --require-hashes --only-binary :all: -r requirements-dev.lock`,
+  then `python -m pip install --no-deps -e .`, then `pre-commit install`
 - After changing `requirements.txt` or `requirements-dev.txt`, rebuild `requirements-dev.lock`
-  with the command at the top of `requirements-dev.txt`. CI installs from the lock file.
+  with the command at the top of `requirements-dev.txt`. CI and local installs use the lock file.
 - Notebooks and data download: `python -m pip install -r requirements-notebooks.txt`
+- Make data: `python -m transactiq.simulator` (saved in `data/simulated/`, never committed)
+- Try single rules on it: `python -m transactiq.rule_check`
 - Test: `python -m pytest`
 - Lint and format: `ruff check .` and `ruff format .`
 
 ## Current status
 
-- Built: PaySim features, time split, ranking metrics, six tests and three notebooks.
-- Phase 0 (safe repo) is built on `chore/phase-0-safe-repo`. It is done once its pull
-  request is merged with CI green.
-- Next: Phase 1 (simulator), in a new session. Explain it first and wait for the owner's OK
-  before changing anything.
+- Built: PaySim features, time split, ranking metrics and three notebooks.
+- Phase 0 (safe repo) is done.
+- Phase 1 (simulator and single-rule check) is built on `feat/phase-1-simulator`. It is done
+  once its pull request is merged with CI green.
+- Next: Phase 2 (clues, rule score, database, API), in a new session. Explain it first and wait
+  for the owner's OK before changing anything. `split.py` still uses PaySim's hourly steps and
+  needs adapting to real dates.
