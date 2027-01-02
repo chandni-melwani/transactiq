@@ -152,6 +152,7 @@ owner's OK before it is downloaded.
   `docker compose up -d --wait`. Load data: `python -m transactiq.load_data`
 - API: `uvicorn transactiq.api:app`. Dashboard:
   `streamlit run src/transactiq/dashboard/app.py`
+- Live feed: `python -m transactiq.feed`. Pretend decisions: `python -m transactiq.demo`
 - Test: `python -m pytest` (database tests are skipped if PostgreSQL is not running)
 - Lint and format: `ruff check .` and `ruff format .`
 
@@ -163,4 +164,6 @@ owner's OK before it is downloaded.
 - Part 1 (clues, rule score, database, API, dashboard) is built on `feat/part-1-working-app`.
 - Part 2 (the model) is built on `feat/part-2-model`, on top of Part 1. The test on outside
   public data waits for the owner's OK to download it.
-- Next: Part 3 (live feed and insights page).
+- Part 3 (live feed and insights page) is built on `feat/part-3-live-insights`, on top of
+  Part 2.
+- Next: Part 4 (final test, one-command start, model card, guide).

@@ -21,7 +21,8 @@ def small_sim():
 def test_engine():
     """A separate test database, so tests never touch the app's data."""
     settings = get_settings()
-    name = f"{settings.postgres_db}_test"
+    # Set TEST_DB to run groups of tests side by side without sharing tables.
+    name = os.environ.get("TEST_DB", f"{settings.postgres_db}_test")
     admin = create_engine(settings.database_url(), isolation_level="AUTOCOMMIT")
     try:
         with admin.connect() as connection:

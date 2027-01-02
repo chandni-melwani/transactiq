@@ -48,6 +48,13 @@ Known weak points, stated plainly. Update this file in every phase.
 - Each live payment reloads the history of both accounts. That is fine at this size, but a
   large system would keep running totals.
 - A payment that arrives late does not change scores already given to later payments.
+- New payments are checked for every 5 seconds. The list itself changes only when the analyst
+  asks, so rows do not move while being read.
+- The live feed sends one payment at a time, about 3 a second at most on this laptop.
+- The Insights page counts decisions, and only the top 100 are normally checked. Fraud below
+  that is not counted, so it is "fraud found", not all fraud.
+- It shows money identified as fraud, not money saved. TransactIQ never blocks a payment.
+- Demo decisions are made from the simulator's answers. They say nothing about the model.
 - "Related" payments share an account or phone directly. Longer chains are not followed.
 - The API trusts its callers. Anyone who can reach it can add payments and decisions.
 
@@ -66,6 +73,8 @@ Known weak points, stated plainly. Update this file in every phase.
   not say how it would do on real payments.
 - The validation days have been looked at, and the simulator and clues were built by people who
   knew the scams. The final test on days 76-90 is still to come.
+- While trying the live feed, 378 payments from day 76 were scored by mistake. They were
+  removed, and their answers were never looked at or compared with the scores.
 - With about 200 scam payments in the validation days, results for one scam type can move by
   several points by luck.
 - A scam type missing from training is caught much less often. For mule accounts the model is
@@ -78,7 +87,7 @@ Known weak points, stated plainly. Update this file in every phase.
 
 ## Not built yet
 
-- There is no live feed or insights page.
+- There is no one-command start, final test result or online version.
 
 ## Repo safety
 

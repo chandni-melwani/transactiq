@@ -13,6 +13,7 @@ from sqlalchemy import Engine, text
 
 from transactiq import store
 from transactiq.database import connect
+from transactiq.insights import insights
 from transactiq.scoring import Scorer, get_scorer
 from transactiq.settings import get_settings
 
@@ -112,6 +113,12 @@ def _add_routes(app: FastAPI) -> None:
     @app.get("/queue/done")
     def done(engine: Database) -> list[dict]:
         return store.decided(engine, ["fraud", "safe"])
+
+    @app.get("/insights")
+    def get_insights(
+        engine: Database, days: Annotated[int, Query(ge=1, le=90)] = 14
+    ) -> dict | None:
+        return insights(engine, days)
 
     @app.get("/payments/{payment_id}")
     def payment(engine: Database, scorer: CurrentScorer, payment_id: str) -> dict:

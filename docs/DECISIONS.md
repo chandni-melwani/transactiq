@@ -104,3 +104,21 @@ Changes made after the first passing run, both for realism and not to change the
 | Keep the model out of Git, and rebuild it with one command | The same data gives the same model | A new copy must train first |
 | A model made with other clues is an error | Quietly using the rules would hide the problem | The app stops until it is trained again |
 | Rescoring replaces scores in place | Deleting first let a running API fill the gap with old scores. This happened, and now has a test | One slightly longer query |
+
+## Part 3: live feed and insights
+
+| Decision | Why | Trade-off |
+|---|---|---|
+| The feed uses the same public API as any other sender | It tests the real path, not a shortcut | Slower than loading in bulk |
+| Ask for updates every 5 seconds (polling) | Simple and enough for one analyst. Large systems often push updates instead | Up to 5 seconds late |
+| Announce new payments instead of moving the list | Rows that jump cause wrong clicks | One extra click |
+| Write the insights in SQL, not pandas | The database does the work and sends back only totals | Needs a real database to test |
+| Count only the latest decision for each payment | A changed mind should not count twice | The history is not shown here |
+| Group by the risk the analyst saw at the time | Scoring again later must not rewrite the past | None worth noting |
+| Say "money in that fraud", not "money saved" | The app never blocks a payment, so it cannot claim savings | Sounds less impressive |
+| Pretend decisions come from a separate command that can be undone | The page needs data for a demo, and real decisions stay untouched | Must be explained when shown |
+
+**A bug this part found.** Live and bulk scoring disagreed on 60 of 200 payments. When a
+receiver had no recent new senders, live scoring looked at the wrong 24 hours. An earlier test
+missed it because it checked 10 payments and let the live side see later ones. The test now
+checks 100 payments with only the past available. Training was not affected.

@@ -80,14 +80,38 @@ def test_clues_use_only_the_past(sim):
     pd.testing.assert_frame_equal(full, early)
 
 
-def test_two_accounts_histories_are_enough_for_live_scoring(sim):
-    """The live app loads only the history of the two accounts involved."""
+def test_live_clues_equal_bulk_clues(sim):
+    """Live, only the past of the two accounts is there. The answer must not change."""
     everything = build_clues(sim.payments, sim.accounts)
-    for row in sim.payments.iloc[-400::40].itertuples():
-        pair = {row.sender_id, row.receiver_id}
-        nearby = sim.payments[
-            sim.payments["sender_id"].isin(pair)
-            | sim.payments["receiver_id"].isin(pair)
-        ]
+    ordered = sim.payments.sort_values(["paid_at", "payment_id"])
+    for place in range(len(ordered) - 300, len(ordered), 3):
+        row = ordered.iloc[place]
+        past = ordered.iloc[: place + 1]
+        pair = [row["sender_id"], row["receiver_id"]]
+        nearby = past[past["sender_id"].isin(pair) | past["receiver_id"].isin(pair)]
         live = build_clues(nearby, sim.accounts)
-        pd.testing.assert_series_equal(live.loc[row.Index], everything.loc[row.Index])
+        pd.testing.assert_series_equal(live.loc[row.name], everything.loc[row.name])
+
+
+def test_old_new_senders_do_not_count_as_recent():
+    """The bug: with no recent new sender, the last day was counted from too early."""
+    accounts = pd.DataFrame(
+        {
+            "account_id": ["A", "B"],
+            "kind": ["person", "person"],
+            "opened_on": pd.to_datetime(["2024-01-01"] * 2),
+        }
+    )
+    times = ["2026-01-01 10:00", "2026-01-11 10:00"]
+    payments = pd.DataFrame(
+        {
+            "payment_id": ["P1", "P2"],
+            "paid_at": pd.to_datetime(times).tz_localize("Asia/Kolkata"),
+            "sender_id": "A",
+            "receiver_id": "B",
+            "amount": 100.0,
+            "device_id": "D",
+        }
+    )
+
+    assert build_clues(payments, accounts)["receiver_new_senders"].tolist() == [0, 0]

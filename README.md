@@ -11,7 +11,8 @@ It advises and the analyst decides. It never blocks a payment.
 
 ## Status
 
-Work in progress. The app runs from end to end and ranks payments with a trained model.
+Work in progress. The app runs from end to end: live payments arrive, a trained model ranks
+them, and an analyst decides.
 
 | Part | State |
 |---|---|
@@ -23,9 +24,9 @@ Work in progress. The app runs from end to end and ranks payments with a trained
 | Model compared with simple rules | Built |
 | Same method on public data we did not make | Waiting for a download |
 | Reasons for each flag | Built |
-| Live feed | Next |
-| SQL insights page | Planned |
-| One-command start, model card, demo video | Planned |
+| Live feed | Built |
+| SQL insights page | Built |
+| One-command start, final test, model card, demo video | Next |
 
 ## Design
 
@@ -134,6 +135,22 @@ streamlit run src/transactiq/dashboard/app.py
 ```
 
 Loading takes about a minute and keeps back the last 15 days. Running it again adds nothing.
+
+**Watch payments arrive.** With the app running, this sends the kept-back payments one at a
+time. Each is saved and scored in about 0.3 seconds. Stop it with Ctrl+C.
+
+```powershell
+python -m transactiq.feed
+```
+
+**Fill the Insights page.** It counts the analyst's decisions, so it starts empty. This adds
+pretend decisions for past days, and `--remove` takes them out again:
+
+```powershell
+python -m transactiq.demo
+```
+
+The SQL behind the page is in [insights.py](src/transactiq/insights.py).
 
 ## Run the checks
 

@@ -49,8 +49,10 @@ class _Events:
 
     def before(self, account, at, window: int | None = None) -> np.ndarray:
         """Total for events strictly before `at`, and no older than `window`."""
-        at = np.minimum(at, self._span)
         begin = np.zeros_like(at) if window is None else np.maximum(at - window, 0)
+        # Keep both ends inside this account's range. The start is worked out first:
+        # shortening `at` before that would move the window to an earlier time.
+        begin, at = np.minimum(begin, self._span), np.minimum(at, self._span)
         first = np.searchsorted(self._key, account * self._span + begin)
         last = np.searchsorted(self._key, account * self._span + at)
         # Rounding hides tiny float differences between short and long histories.

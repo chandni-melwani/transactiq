@@ -78,3 +78,27 @@ def test_a_stopped_api_gives_a_clear_message(monkeypatch):
     app = open_app()
 
     assert "not reachable" in app.error[0].value
+
+
+def test_insights_explains_itself_when_nothing_is_decided(api):
+    app = open_app(page="Insights")
+
+    assert app.title[0].value == "Insights"
+    assert "No decisions in this period" in app.info[0].value
+
+
+def test_insights_counts_decisions(api, first):
+    api.post(f"/payments/{first['payment_id']}/decisions", json={"decision": "fraud"})
+    app = open_app(page="Insights")
+
+    shown = {metric.label: metric.value for metric in app.metric}
+    assert shown["Fraud found"] == "1"
+    assert shown["Checks that were fraud"] == "100%"
+    assert shown["Money in that fraud"] == f"₹{round(first['amount']):,}"
+
+
+def test_choosing_insights_leaves_an_open_payment(api, first):
+    app = open_app(payment_id=first["payment_id"])
+    app.radio(key="page").set_value("Insights").run()
+
+    assert app.title[0].value == "Insights"

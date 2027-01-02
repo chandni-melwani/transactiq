@@ -4,21 +4,11 @@ import pandas as pd
 import streamlit as st
 
 from transactiq.dashboard import client
+from transactiq.dashboard.insights_page import insights_page
+from transactiq.dashboard.words import local_time, rupees, when
 
+DONE_SHOWN = 500  # the API sends at most this many
 DECISIONS = {"fraud": "Fraud", "safe": "Safe", "not_sure": "Not sure"}
-
-
-def rupees(amount: float) -> str:
-    return f"₹{amount:,.2f}".removesuffix(".00")
-
-
-def local_time(values) -> pd.Series:
-    times = pd.to_datetime(pd.Series(values), utc=True, format="ISO8601")
-    return times.dt.tz_convert("Asia/Kolkata").dt.tz_localize(None)
-
-
-def when(value: str) -> str:
-    return local_time([value])[0].strftime("%d %b %Y, %I:%M %p")
 
 
 def open_payment(payment_id: str | None) -> None:
@@ -50,7 +40,7 @@ def queue_page() -> None:
         [
             f"To check ({len(to_check)})",
             f"Check again ({len(check_again)})",
-            f"Done ({len(done)})",
+            f"Done ({len(done)}{'+' if len(done) == DONE_SHOWN else ''})",
         ]
     )
     with first:
@@ -269,20 +259,46 @@ def history_table(rows: list[dict]) -> None:
 # --- the app --------------------------------------------------------------
 
 
+def leave_payment() -> None:
+    open_payment(None)
+
+
+@st.fragment(run_every="5s")
+def live_status() -> None:
+    """Counts that keep themselves up to date.
+
+    New payments are announced, not pushed into the list, so that rows do not move
+    while the analyst is reading them.
+    """
+    try:
+        status = client.get("/status")
+    except client.ApiError:
+        st.caption("Not connected to the API.")
+        return
+    if st.session_state.payments_seen is None:
+        st.session_state.payments_seen = status["payments"]
+    st.metric("Payments", f"{status['payments']:,}")
+    st.metric("Not scored yet", f"{status['not_scored']:,}")
+    arrived = status["payments"] - st.session_state.payments_seen
+    if arrived > 0 and st.button(f"Show {arrived:,} new", key="show_new"):
+        st.rerun()
+
+
 def main() -> None:
     st.set_page_config("TransactIQ", page_icon="🔎", layout="wide")
     with st.sidebar:
         st.header("TransactIQ")
+        st.radio("Page", ["Review", "Insights"], key="page", on_change=leave_payment)
+        st.session_state.payments_seen = None
+        live_status()
         st.caption("Runs on UPI-style simulated data, not real UPI data.")
     try:
-        status = client.get("/status")
-        with st.sidebar:
-            st.metric("Payments", f"{status['payments']:,}")
-            st.metric("Not scored yet", f"{status['not_scored']:,}")
         if message := st.session_state.pop("message", None):
             st.toast(message, duration="long")  # seen wherever the page is scrolled
         if payment_id := st.session_state.get("payment_id"):
             details_page(payment_id)
+        elif st.session_state.page == "Insights":
+            insights_page()
         else:
             # Streamlit forgets a hidden widget's value, so keep the day ourselves.
             if "chosen_day" in st.session_state:
