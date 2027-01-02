@@ -11,21 +11,21 @@ It advises and the analyst decides. It never blocks a payment.
 
 ## Status
 
-Early work in progress. The data simulator runs. There is no app yet.
+Work in progress. The app runs from end to end with a simple rule score. There is no model yet.
 
 | Part | State |
 |---|---|
 | PaySim case study: features, time split, ranking metrics, baseline model | Built |
 | Repo safety: secret scanning, linting, tests in CI | Built |
 | Simulator with four scam types and tricky innocent payments | Built |
-| Clues, simple rule score, PostgreSQL, API | Next |
-| Dashboard: queue, payment details, decisions | Planned |
-| Model compared with simple rules | Planned |
+| Clues, simple rule score, PostgreSQL, API | Built |
+| Dashboard: queue, payment details, decisions | Built |
+| Model compared with simple rules | Next |
 | Reasons for each flag, live feed | Planned |
 | SQL insights page | Planned |
 | One-command start, model card, demo video | Planned |
 
-## Planned design
+## Design
 
 Simulator -> API -> clues -> model -> PostgreSQL -> API -> dashboard
 
@@ -71,6 +71,28 @@ python -m transactiq.rule_check
 
 The pass lines were set before the simulator was built.
 
+## Run the app
+
+Needs Docker Desktop, and the data from the step above. Copy `.env.example` to `.env` and change
+the password first.
+
+```powershell
+docker compose up -d --wait
+python -m transactiq.load_data
+```
+
+Then start these in two separate terminals, and open http://localhost:8501:
+
+```powershell
+uvicorn transactiq.api:app
+```
+
+```powershell
+streamlit run src/transactiq/dashboard/app.py
+```
+
+Loading takes about a minute and keeps back the last 15 days. Running it again adds nothing.
+
 ## Run the checks
 
 ```powershell
@@ -79,7 +101,8 @@ ruff check .
 ruff format --check .
 ```
 
-To run the notebooks, see [data/README.md](data/README.md). The tests do not need PaySim.
+To run the notebooks, see [data/README.md](data/README.md). The tests do not need PaySim. The
+database tests are skipped if PostgreSQL is not running.
 
 ## More
 

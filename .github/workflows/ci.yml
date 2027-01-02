@@ -12,6 +12,20 @@ jobs:
   checks:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      POSTGRES_PASSWORD: ci-only  # a throwaway database that exists only for this job
+      POSTGRES_PORT: 5432
+    services:
+      db:
+        image: postgres:18
+        env:
+          POSTGRES_USER: transactiq
+          POSTGRES_PASSWORD: ci-only
+          POSTGRES_DB: transactiq
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U transactiq" --health-interval 3s
+          --health-timeout 3s --health-retries 20
     steps:
       # Actions are pinned to a commit, because a tag can be moved.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

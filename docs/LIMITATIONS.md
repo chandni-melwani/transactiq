@@ -34,10 +34,22 @@ Known weak points, stated plainly. Update this file in every phase.
 
 ## Single-rule check
 
-- It tries one clue at a time, not pairs, using rough clues written only for this check.
+- It tries one clue at a time, not pairs.
 - It covers days 15-75. Days 1-14 have too little history. Days 76-90 have not been scored by
   any rule or model, though their fraud counts were printed while building the simulator.
 - CI runs it on one seed. Three seeds are run by hand.
+
+## App
+
+- The simple rule score catches 28-36% of fraud in the top 100 (days 15-75, three seeds). Its
+  points are judgement. They were not tuned on the labels.
+- There is no login, so decisions do not say who made them. Run it on one computer only.
+- Tables are created automatically, without migrations. Changing a table means rebuilding it.
+- Each live payment reloads the history of both accounts. That is fine at this size, but a
+  large system would keep running totals.
+- A payment that arrives late does not change scores already given to later payments.
+- "Related" payments share an account or phone directly. Longer chains are not followed.
+- The API trusts its callers. Anyone who can reach it can add payments and decisions.
 
 ## Evaluation
 
@@ -49,7 +61,7 @@ Known weak points, stated plainly. Update this file in every phase.
 
 ## Not built yet
 
-- There is no database, API, dashboard, explanations or live feed.
+- There is no model, live feed or insights page.
 
 ## Repo safety
 

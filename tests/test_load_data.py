@@ -1,0 +1,68 @@
+import pandas as pd
+import pytest
+
+from transactiq import store
+from transactiq.load_data import check_payments
+from transactiq.scoring import RuleScorer
+
+
+def payment(**changes) -> dict:
+    good = {
+        "payment_id": "P1",
+        "paid_at": "2026-01-01 10:00:00+05:30",
+        "sender_id": "A1",
+        "receiver_id": "A2",
+        "amount": 100.0,
+        "device_id": "D1",
+    }
+    return good | changes
+
+
+@pytest.mark.parametrize(
+    ("change", "reason"),
+    [
+        ({"amount": None}, "missing value"),
+        ({"device_id": None}, "missing value"),
+        ({"paid_at": "yesterday-ish"}, "bad time"),
+        ({"amount": -5.0}, "amount is not positive"),
+        ({"amount": 0.0}, "amount is not positive"),
+        ({"receiver_id": "A1"}, "pays itself"),
+        ({"receiver_id": "A9"}, "unknown account"),
+        ({"payment_id": "P0"}, "repeated payment ID"),
+    ],
+)
+def test_bad_rows_are_rejected_with_a_reason(change, reason):
+    rows = pd.DataFrame([payment(payment_id="P0"), payment(**change)])
+
+    good, bad = check_payments(rows, {"A1", "A2"})
+
+    assert good["payment_id"].tolist() == ["P0"]
+    assert bad.tolist() == [reason]
+
+
+def test_loading_twice_adds_nothing(engine, small_sim):
+    for expected in (len(small_sim.payments), 0):
+        store.save_accounts(engine, small_sim.accounts)
+        assert store.save_payments(engine, small_sim.payments) == expected
+        assert store.score_everything(engine, RuleScorer()) == expected
+
+    status = store.status(engine)
+    assert status["payments"] == len(small_sim.payments)
+    assert status["not_scored"] == 0
+
+
+def test_live_scores_match_bulk_scores(engine, small_sim):
+    store.save_accounts(engine, small_sim.accounts)
+    store.save_payments(engine, small_sim.payments)
+    ids = small_sim.payments["payment_id"].iloc[-30:].tolist()
+    sql = "SELECT payment_id, score, reasons FROM scores WHERE payment_id = ANY(:ids)"
+
+    store.score_everything(engine, RuleScorer())
+    bulk = {r["payment_id"]: r["score"] for r in store._rows(engine, sql, ids=ids)}
+    store.delete_scores(engine)
+    for payment_id in ids:
+        store.score_payments(engine, RuleScorer(), [payment_id])
+    live = {r["payment_id"]: r["score"] for r in store._rows(engine, sql, ids=ids)}
+
+    assert len(live) == 30
+    assert live == pytest.approx(bulk)

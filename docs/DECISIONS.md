@@ -70,3 +70,19 @@ Changes made after the first passing run, both for realism and not to change the
   published figures (roughly 590 to 640).
 - Fake-shop scams now go to a few dishonest shops. They were going to popular genuine shops,
   which made those labels wrong.
+
+## Part 1: working app
+
+| Decision | Why | Trade-off |
+|---|---|---|
+| Build the rest in five larger parts, without stopping for approval each time | The owner wants to finish quickly | Bigger pull requests, and fewer chances to change course |
+| One `build_clues` function for bulk and live scoring, tested to give the same answers | A difference between training and live use is a common cause of silent failure | The live app rebuilds history for each payment |
+| A points score first | The standard baseline. A model must beat it to be worth having | The points are judgement |
+| "Not scored yet" is a missing row, not a 0 | A 0 would look safe | Queries must handle the gap |
+| The day's top 100 is fixed before decided payments are removed | The list shrinks as work is done, so 100 a day stays 100 | Payment 101 is never shown |
+| Show reasons against as well as for | The analyst should weigh a case, not only confirm it | More to read |
+| Save the score an analyst saw with each decision | The score can change later | A little repeated data |
+| Load with `COPY` and `ON CONFLICT DO NOTHING` | Fast, and safe to run twice | PostgreSQL only |
+| Keep reasons only for each day's top 200 | Writing them for every payment was slow and would rarely be read | Others are worked out when opened |
+| Create tables in code, without Alembic migrations | One developer and data that can be rebuilt. Alembic is the standard for a live system | Changing a table means rebuilding it |
+| Keep days 76-90 out of the app for now | They are for the live feed and the final test | The app looks 15 days shorter |

@@ -8,7 +8,10 @@ reproducibility and honest evaluation.
 
 ## Working with the owner
 
-- The owner is new to this project and approves every plan. Claude writes the code.
+- The owner is new to this project. Claude writes the code.
+- On 2027-01-02 the owner approved building everything that is left without stopping for each
+  phase. They want it finished quickly, with short plain summaries and Claude doing the
+  checking. They still merge each pull request themselves.
 - Act as a mentor. Use short, simple explanations, and define a technical term the first
   time it appears.
 - Before each phase, explain the idea in plain words. Discuss one topic at a time.
@@ -16,9 +19,9 @@ reproducibility and honest evaluation.
 
 ## Build rules
 
-1. Work on one phase at a time, in one session per phase. When a phase is approved, update
-   "Current status" below and suggest a new session for the next phase.
-2. Do not change code until the owner approves the phase.
+1. Work on one part at a time, each on its own branch. Update "Current status" below when a
+   part is done.
+2. Ask before anything outside the approved plan, such as a new download or a new account.
 3. Show the relevant current code before changing it.
 4. Keep changes small and within the phase.
 5. Write tests for the phase, run them and show the output.
@@ -32,7 +35,7 @@ reproducibility and honest evaluation.
    - a few interview-style questions for the owner
 9. Record decisions in `docs/DECISIONS.md` and limits in `docs/LIMITATIONS.md` (create them
    in Phase 0).
-10. Stop for the owner's check before starting the next phase.
+10. Give the owner one pull request to merge for each part.
 
 ## Best practice and checking
 
@@ -112,6 +115,11 @@ Simulator -> API -> clues -> model -> PostgreSQL -> API -> dashboard
 Reuse the time split, ranking metrics and tests. Adapt `features.py` for the new clues. Keep
 the notebooks as the PaySim case study.
 
+**Faster plan (2027-01-02).** The phases are built as five parts: 1 = phases 2 and 3,
+2 = phase 4, 3 = phases 5 and 6, 4 = phase 7, 5 = Power BI report and a small online demo.
+The mule network finder comes last, only if the rest works well. The outside dataset needs the
+owner's OK before it is downloaded.
+
 ## Evaluation rules
 
 - Split by time, never randomly. Features may use only information known before the payment.
@@ -138,15 +146,18 @@ the notebooks as the PaySim case study.
 - Notebooks and data download: `python -m pip install -r requirements-notebooks.txt`
 - Make data: `python -m transactiq.simulator` (saved in `data/simulated/`, never committed)
 - Try single rules on it: `python -m transactiq.rule_check`
-- Test: `python -m pytest`
+- Start the database: copy `.env.example` to `.env`, set a password, then
+  `docker compose up -d --wait`. Load data: `python -m transactiq.load_data`
+- API: `uvicorn transactiq.api:app`. Dashboard:
+  `streamlit run src/transactiq/dashboard/app.py`
+- Test: `python -m pytest` (database tests are skipped if PostgreSQL is not running)
 - Lint and format: `ruff check .` and `ruff format .`
 
 ## Current status
 
 - Built: PaySim features, time split, ranking metrics and three notebooks.
 - Phase 0 (safe repo) is done.
-- Phase 1 (simulator and single-rule check) is built on `feat/phase-1-simulator`. It is done
-  once its pull request is merged with CI green.
-- Next: Phase 2 (clues, rule score, database, API), in a new session. Explain it first and wait
-  for the owner's OK before changing anything. `split.py` still uses PaySim's hourly steps and
-  needs adapting to real dates.
+- Phase 1 (simulator and single-rule check) is done.
+- Part 1 (clues, rule score, database, API, dashboard) is built on `feat/part-1-working-app`.
+- Next: Part 2 (the model). `split.py` still uses PaySim's hourly steps and needs adapting to
+  real dates.

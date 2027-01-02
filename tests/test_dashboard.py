@@ -1,0 +1,80 @@
+"""Runs the real screens against the real API code, without a browser."""
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import text
+from streamlit.testing.v1 import AppTest
+
+from transactiq.api import create_app
+from transactiq.dashboard import client as dashboard_client
+from transactiq.scoring import RuleScorer
+
+APP = "src/transactiq/dashboard/app.py"
+
+
+@pytest.fixture
+def api(loaded, monkeypatch):
+    with loaded.begin() as connection:
+        connection.execute(text("DELETE FROM decisions"))
+    with TestClient(create_app(loaded, RuleScorer(), retry_seconds=0)) as api:
+        monkeypatch.setattr(dashboard_client, "_http", api)
+        yield api
+
+
+@pytest.fixture
+def first(api, last_day) -> dict:
+    day = str(last_day.date())
+    return api.get("/queue/to-check", params={"day": day}).json()[0]
+
+
+def open_app(**state) -> AppTest:
+    app = AppTest.from_file(f"../{APP}", default_timeout=30)
+    for key, value in state.items():
+        app.session_state[key] = value
+    app.run()
+    assert not app.exception
+    return app
+
+
+def test_queue_shows_the_three_tabs(api, first):
+    app = open_app()
+
+    assert app.title[0].value == "Payments to review"
+    labels = [tab.label for tab in app.tabs]
+    assert labels[0].startswith("To check (")
+    assert labels[1:] == ["Check again (0)", "Done (0)"]
+    assert app.dataframe[0].value["Risk"].iloc[0] == first["score"]
+
+
+def test_deciding_saves_the_note_and_opens_the_next_payment(api, first, last_day):
+    app = open_app(payment_id=first["payment_id"], chosen_day=str(last_day.date()))
+    # No run in between: a browser sends the note and the click together.
+    app.text_area[0].set_value("Called the sender")
+    app.button(key="decide-not_sure").click().run()
+
+    assert not app.exception
+    assert app.toast[0].value == "Saved as Not sure."
+    assert app.session_state["payment_id"] != first["payment_id"]
+    waiting = api.get("/queue/check-again").json()
+    assert [(row["payment_id"], row["note"]) for row in waiting] == [
+        (first["payment_id"], "Called the sender")
+    ]
+
+
+def test_details_show_both_sides_of_the_case(api, first):
+    app = open_app(payment_id=first["payment_id"])
+
+    headings = [heading.value for heading in app.subheader]
+    assert headings[:3] == ["Why it looks risky", "Why it may be fine", "Your decision"]
+    shown = " ".join(block.value for block in app.markdown)
+    assert all(reason in shown for reason in first["reasons"]["for"])
+
+
+def test_a_stopped_api_gives_a_clear_message(monkeypatch):
+    import httpx
+
+    nowhere = httpx.Client(base_url="http://127.0.0.1:9", timeout=1)
+    monkeypatch.setattr(dashboard_client, "_http", nowhere)
+    app = open_app()
+
+    assert "not reachable" in app.error[0].value
